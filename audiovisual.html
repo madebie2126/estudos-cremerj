@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha das Leis do Audiovisual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha das Leis do Audiovisual</h1><p class="sub">8 casas com as leis que mais importam para quem produz audiovisual. As casas 1, 2 e 4 estão no edital do CREMERJ. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Resumos feitos de memória, sem consulta ao texto oficial: confira artigos e valores antes da prova. Itens do edital: direitos autorais (Lei 9.610) e direitos de personalidade e imagem.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'aut1',nome:'Lei 9.610: fundamentos',cor:'#2340d6',
+ cola:['Protege obras audiovisuais, fotográficas, musicais e programas de computador. NÃO protege ideias, métodos, informações de uso comum nem textos de leis.','Direitos MORAIS (paternidade, integridade, inédito...): inalienáveis e irrenunciáveis. Direitos PATRIMONIAIS: podem ser cedidos, por escrito.','Qualquer uso depende de autorização PRÉVIA e EXPRESSA. Sem fins lucrativos não dispensa. Crédito não substitui autorização.','Contratos são interpretados RESTRITIVAMENTE (art. 4º): o que não está escrito não foi autorizado. Autor é sempre pessoa física.'],
+ q:[
+ {t:'vf',p:'A Lei 9.610/1998 protege as ideias, desde que sejam originais.',a:false,e:'Ideias, métodos e conceitos não são protegidos (art. 8º). Protege-se a expressão da obra.'},
+ {t:'vf',p:'Os direitos morais do autor são inalienáveis e irrenunciáveis.',a:true,e:'Art. 27. Só os patrimoniais podem ser cedidos.'},
+ {t:'mc',p:'Um contrato autoriza o uso de um vídeo "no site institucional". Ele pode ser usado numa campanha de TV?',o:['Sim, o contrato é amplo por natureza','Não: contratos de direito autoral se interpretam restritivamente','Sim, se citar o autor','Sim, por ser órgão público'],a:1,e:'Art. 4º: interpretação restritiva. Cada modalidade de uso precisa estar prevista.'},
+ {t:'mc',p:'A cessão de direitos patrimoniais de autor deve ser feita:',o:['Verbalmente','Por escrito','Somente em cartório','Não pode ser feita'],a:1,e:'Cessão total ou parcial por escrito; presume-se onerosa.'},
+ {t:'vf',p:'Por ser órgão público sem fins lucrativos, o CREMERJ pode usar qualquer obra protegida sem autorização.',a:false,e:'A autorização prévia e expressa vale para todos (art. 29).'},
+ {t:'mc',p:'Qual destes NÃO é protegido pela Lei 9.610?',o:['Fotografia','Obra audiovisual','Texto de uma lei ou decisão judicial','Programa de computador'],a:2,e:'Textos de tratados, leis, decretos e decisões judiciais não são objeto de proteção (art. 8º).'},
+ {t:'vf',p:'O direito moral de assegurar a integridade da obra permite ao autor se opor a modificações que a prejudiquem.',a:true,e:'Art. 24, IV.'}]},
+{id:'aut2',nome:'Lei 9.610: obra audiovisual e prazos',cor:'#ff5a3c',
+ cola:['Coautores da obra audiovisual: autor do ARGUMENTO (literário, musical ou lítero-musical) e o DIRETOR (art. 16).','Prazo: regra geral 70 anos após 1º/jan do ano seguinte à MORTE do autor. Audiovisual e fotografia: 70 anos após 1º/jan do ano seguinte à DIVULGAÇÃO.','Domínio público: prazo esgotado, autor falecido sem sucessores, autor desconhecido.','Usos livres: citação com crédito, paródia e paráfrase, obras fixas em logradouro público.'],
+ q:[
+ {t:'mc',p:'São coautores da obra audiovisual:',o:['Produtor e diretor de fotografia','Autor do argumento e diretor','Roteirista e montador','Elenco principal e diretor'],a:1,e:'Art. 16.'},
+ {t:'mc',p:'O prazo de proteção patrimonial da obra audiovisual conta a partir:',o:['Da morte do diretor','De 1º de janeiro do ano seguinte à divulgação','Da data de gravação','Do registro na Ancine'],a:1,e:'Art. 44: 70 anos.'},
+ {t:'vf',p:'A obra de autor falecido que não deixou sucessores pertence ao domínio público.',a:true,e:'Art. 45.'},
+ {t:'vf',p:'Filmar uma escultura instalada permanentemente numa praça exige autorização do escultor.',a:false,e:'Art. 48: obras em logradouros públicos podem ser representadas livremente.'},
+ {t:'mc',p:'Uso livre previsto na Lei 9.610:',o:['Usar 30 segundos de qualquer música','Citação de trechos para crítica ou estudo, com nome do autor e origem','Usar filme antigo sempre que tiver mais de 20 anos','Copiar vídeo do YouTube com crédito'],a:1,e:'Art. 46, III. A regra dos "30 segundos" é mito.'},
+ {t:'vf',p:'Paródias e paráfrases são livres, desde que não sejam reprodução da obra nem lhe causem descrédito.',a:true,e:'Art. 47.'},
+ {t:'vf',p:'A regra geral de proteção é de 70 anos contados da morte do autor.',a:true,e:'Art. 41: a partir de 1º de janeiro do ano subsequente ao falecimento.'}]},
+{id:'mus',nome:'Música, direitos conexos e Ecad',cor:'#7b3fe4',
+ cola:['Direitos CONEXOS: de artistas intérpretes e executantes, produtores fonográficos e empresas de radiodifusão. Prazo de 70 anos.','Numa música há dois titulares: a OBRA (compositor/editora) e o FONOGRAMA (a gravação: intérprete e gravadora).','SINCRONIZAÇÃO (pôr a música no vídeo): autorização direta da editora e da gravadora. EXECUÇÃO PÚBLICA (tocar em evento, rádio, TV): paga ao ECAD.','Alternativas: trilha original, banco com licença (royalty free) ou domínio público.'],
+ q:[
+ {t:'mc',p:'São titulares de direitos conexos:',o:['Compositores e editores','Intérpretes, produtores fonográficos e empresas de radiodifusão','Apenas o diretor do filme','O público pagante'],a:1,e:'Arts. 89 e seguintes da Lei 9.610.'},
+ {t:'vf',p:'Pagar o Ecad autoriza incluir a música num vídeo institucional.',a:false,e:'Ecad é para EXECUÇÃO PÚBLICA. Sincronização exige autorização direta de editora e gravadora.'},
+ {t:'mc',p:'Tocar música ambiente num evento aberto do CREMERJ gera, em regra, pagamento a:',o:['Ancine','Ecad','Ministério da Cultura','Conar'],a:1,e:'Ecad: arrecadação e distribuição de direitos de execução pública musical.'},
+ {t:'mc',p:'Numa faixa gravada, quem detém direitos sobre o fonograma?',o:['Só o compositor','Intérprete e produtor fonográfico (gravadora)','O Ecad','Quem comprou o CD'],a:1,e:'A obra é do compositor; a gravação (fonograma) gera direitos conexos.'},
+ {t:'vf',p:'Música com trilha "royalty free" de banco licenciado é uma alternativa segura, respeitando os termos da licença.',a:true,e:'Sempre conferir o escopo da licença (plataformas, prazo, uso comercial).'},
+ {t:'vf',p:'Os direitos conexos têm prazo de proteção de 70 anos.',a:true,e:'Art. 96.'}]},
+{id:'img',nome:'Imagem, honra e privacidade',cor:'#0f8f8a',
+ cola:['CF art. 5º, X: intimidade, vida privada, honra e imagem invioláveis, com indenização. Inciso V: direito de resposta. XXVIII, a: imagem e voz.','CC art. 11: direitos da personalidade intransmissíveis e irrenunciáveis. Art. 20: uso de imagem pode ser proibido e indenizado. Art. 21: vida privada inviolável.','Súmula 403 STJ: uso comercial sem autorização indeniza sem prova de prejuízo. STF ADI 4815: biografia não precisa de autorização prévia.','ECA: imagem de criança tem proteção reforçada; autorização dos responsáveis. Proibido identificar adolescente a quem se atribua ato infracional.'],
+ q:[
+ {t:'vf',p:'O direito de imagem só existe quando o uso tem finalidade comercial.',a:false,e:'A CF protege sempre. O fim comercial só dispensa a prova do prejuízo (Súmula 403).'},
+ {t:'mc',p:'Súmula 403 do STJ:',o:['Exige prova do dano para indenizar','Indeniza uso comercial de imagem sem autorização, independentemente de prova do prejuízo','Libera o uso de imagem de pessoas públicas','Proíbe biografias'],a:1,e:'Dano presumido (in re ipsa) no uso comercial não autorizado.'},
+ {t:'vf',p:'Segundo o STF (ADI 4815), biografias não dependem de autorização prévia do biografado.',a:true,e:'Sem prejuízo de indenização por abusos.'},
+ {t:'mc',p:'Os direitos da personalidade, segundo o Código Civil, são:',o:['Transmissíveis e renunciáveis','Intransmissíveis e irrenunciáveis','Renunciáveis por escrito','Válidos só para pessoas públicas'],a:1,e:'Art. 11.'},
+ {t:'mc',p:'Para gravar depoimento de uma criança, é necessária autorização:',o:['Da própria criança','Dos pais ou responsáveis legais','Da escola','Nenhuma, se for educativo'],a:1,e:'ECA e Código Civil: responsáveis legais autorizam.'},
+ {t:'vf',p:'Pessoas que aparecem ao fundo, sem destaque, em evento público, em regra não precisam assinar autorização individual.',a:true,e:'Entendimento consolidado: imagem acessória/incidental. O destaque individual exige autorização.'},
+ {t:'vf',p:'A Constituição garante o direito de resposta proporcional ao agravo, além de indenização.',a:true,e:'Art. 5º, V.'}]},
+{id:'dad',nome:'Dados pessoais e acessibilidade',cor:'#c2185b',
+ cola:['LGPD (Lei 13.709/2018): imagem e voz identificáveis são DADOS PESSOAIS. Saúde e biometria são dados SENSÍVEIS.','Dados sensíveis: consentimento ESPECÍFICO e DESTACADO ou outra base do art. 11. Crianças: consentimento específico de pelo menos um dos pais.','Princípios: finalidade, necessidade (minimização), transparência, segurança.','LBI (Lei 13.146/2015): radiodifusão deve permitir legenda oculta, janela de Libras e audiodescrição; sites de órgãos devem ser acessíveis.'],
+ q:[
+ {t:'mc',p:'Para a LGPD, dados de saúde de uma paciente entrevistada são:',o:['Públicos','Sensíveis','Anonimizados','Irrelevantes'],a:1,e:'Art. 5º, II.'},
+ {t:'vf',p:'A imagem de uma pessoa identificável em vídeo pode ser considerada dado pessoal.',a:true,e:'Dado relacionado a pessoa natural identificada ou identificável.'},
+ {t:'mc',p:'O tratamento de dados de crianças, pela LGPD, exige:',o:['Consentimento da própria criança','Consentimento específico e em destaque de pelo menos um dos pais ou responsável','Nada, se for gratuito','Ordem judicial'],a:1,e:'Art. 14.'},
+ {t:'mc',p:'Recursos de acessibilidade previstos para conteúdo audiovisual pela LBI:',o:['Apenas legendas em inglês','Legenda oculta, janela de Libras e audiodescrição','Apenas aumento de volume','Nenhum'],a:1,e:'Lei 13.146/2015.'},
+ {t:'vf',p:'Pelo princípio da necessidade, deve-se coletar só os dados mínimos para a finalidade.',a:true,e:'Minimização de dados.'},
+ {t:'mc',p:'Audiodescrição atende principalmente pessoas:',o:['Surdas','Com deficiência visual','Com deficiência motora','Estrangeiras'],a:1,e:'Surdas: legenda e Libras.'}]},
+{id:'fom',nome:'Fomento e regulação do setor',cor:'#e08a00',
+ cola:['MP 2.228-1/2001: cria a ANCINE (agência reguladora do cinema e do audiovisual), a CONDECINE (contribuição do setor) e define obra brasileira; prevê a cota de tela.','Lei do Audiovisual (Lei 8.685/1993): incentivo fiscal para investir em produção audiovisual (dedução no IR).','Lei Rouanet (Lei 8.313/1991): Pronac, com mecenato (incentivo fiscal), FNC (fundo) e Ficart.','Lei Paulo Gustavo (LC 195/2022): repasse emergencial à cultura via estados e municípios, com a maior parte para o audiovisual. Política Nacional Aldir Blanc (Lei 14.399/2022): repasses anuais.'],
+ q:[
+ {t:'mc',p:'A Agência Nacional do Cinema (Ancine) foi criada pela:',o:['Lei 9.610/1998','MP 2.228-1/2001','Lei 12.485/2011','Lei 8.313/1991'],a:1,e:'A MP também cria a Condecine.'},
+ {t:'mc',p:'A Lei 8.685/1993, conhecida como Lei do Audiovisual, trata principalmente de:',o:['Direito autoral','Incentivo fiscal ao investimento na produção audiovisual','TV por assinatura','Proteção de dados'],a:1,e:'Dedução no imposto de renda de valores investidos em obras audiovisuais.'},
+ {t:'mc',p:'A Lei Rouanet institui o:',o:['Pronac','SeAC','Ecad','Sisant'],a:0,e:'Programa Nacional de Apoio à Cultura (mecenato, FNC, Ficart).'},
+ {t:'vf',p:'A Lei Paulo Gustavo (LC 195/2022) destinou recursos emergenciais à cultura, com a maior parte voltada ao audiovisual, executados por estados e municípios.',a:true,e:'Pós-pandemia.'},
+ {t:'mc',p:'Cota de tela é:',o:['Limite de telas por cinema','Obrigação de exibir um mínimo de obras brasileiras','Imposto sobre ingressos','Proporção 16:9'],a:1,e:'Prevista na MP 2.228-1 (cinemas) e, para TV paga, na Lei 12.485.'},
+ {t:'vf',p:'A Condecine é uma contribuição cobrada do setor audiovisual que financia o fomento ao cinema nacional.',a:true,e:'Alimenta o Fundo Setorial do Audiovisual.'}]},
+{id:'tv',nome:'TV, internet e publicidade',cor:'#00897b',
+ cola:['CF arts. 220–224: sem censura; vedado monopólio/oligopólio; programação com finalidades educativas, artísticas, culturais e informativas; concessão: rádio 10 anos, TV 15; sistemas privado, público e estatal.','Lei 12.485/2011 (SeAC, TV por assinatura): cotas de conteúdo brasileiro e independente em canais e pacotes.','Marco Civil da Internet (Lei 12.965/2014): neutralidade de rede, privacidade, liberdade de expressão. Provedor responde por conteúdo de terceiro após ordem judicial (art. 19, regra que o STF ampliou em 2025 para alguns casos).','Publicidade: CDC proíbe publicidade enganosa e abusiva. Conar é autorregulamentação, não lei. Classificação indicativa: ECA e Ministério da Justiça.'],
+ q:[
+ {t:'mc',p:'A Lei 12.485/2011 regula:',o:['Radiodifusão aberta','Serviço de Acesso Condicionado (TV por assinatura)','Direito autoral','Drones'],a:1,e:'Criou cotas de conteúdo brasileiro em canais e pacotes.'},
+ {t:'vf',p:'O Conar é um órgão público criado por lei, com poder de multar.',a:false,e:'É autorregulamentação privada do mercado publicitário. A lei é o CDC.'},
+ {t:'mc',p:'Prazo de concessão de emissora de TV pela Constituição:',o:['10 anos','15 anos','20 anos','Indeterminado'],a:1,e:'Rádio 10, TV 15 (art. 223).'},
+ {t:'vf',p:'O Marco Civil da Internet consagra a neutralidade de rede.',a:true,e:'Lei 12.965/2014.'},
+ {t:'mc',p:'O Código de Defesa do Consumidor proíbe a publicidade:',o:['Institucional','Enganosa e abusiva','Educativa','Gratuita'],a:1,e:'Arts. 36 e 37 do CDC.'},
+ {t:'vf',p:'A Constituição veda a censura de natureza política, ideológica e artística.',a:true,e:'Art. 220, § 2º.'}]},
+{id:'set',nome:'Set, profissão e drones',cor:'#5d4037',
+ cola:['Lei 6.533/1978: profissões de artista e técnico em espetáculos de diversões; exige registro profissional (antigo "DRT").','Drones: ANAC (RBAC-E nº 94: cadastro no SISANT acima de 250 g, distância de 30 m de pessoas não anuentes), DECEA (autorização do espaço aéreo pelo SARPAS) e ANATEL (equipamento homologado).','Locações em espaço público: autorização da prefeitura (no Rio, via Rio Film Commission). Imóvel privado: autorização do proprietário.','Documentos de set: termo de uso de imagem e voz, cessão de direitos, autorização de locação, licenças de música e de imagens de arquivo.'],
+ q:[
+ {t:'mc',p:'A lei que regulamenta as profissões de artista e técnico em espetáculos de diversões é a:',o:['Lei 6.533/1978','Lei 9.610/1998','Lei 12.485/2011','Lei 8.685/1993'],a:0,e:'Exige registro profissional (o "DRT").'},
+ {t:'mc',p:'Para voar com drone em gravação, quem autoriza o uso do espaço aéreo?',o:['Ancine','DECEA (via SARPAS)','Ecad','Prefeitura'],a:1,e:'ANAC cuida da aeronave e do piloto; ANATEL, do equipamento.'},
+ {t:'vf',p:'Drones acima de 250 g devem ser cadastrados no SISANT, da ANAC.',a:true,e:'RBAC-E nº 94.'},
+ {t:'vf',p:'Pelas regras da ANAC, o drone deve manter distância de 30 metros de pessoas não anuentes.',a:true,e:'Salvo exceções previstas no regulamento.'},
+ {t:'mc',p:'Para gravar em rua ou praça pública no Rio de Janeiro, em regra, é preciso:',o:['Autorização da prefeitura (Rio Film Commission)','Nada, espaço público é livre para produções','Autorização da Ancine','Pagamento ao Ecad'],a:0,e:'Fechamento de via, estrutura e equipe exigem licença municipal.'},
+ {t:'vf',p:'Imagens de arquivo de outra emissora podem ser usadas livremente por serem de interesse público.',a:false,e:'Exigem licença do titular, salvo uso livre específico (como citação).'}]}
+];
+
+const K='trilhaAV1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Lei 9.610 (base)','Obra e prazos','Música e Ecad','Imagem','LGPD e acessib.','Fomento','TV e internet','Set e drones'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>
