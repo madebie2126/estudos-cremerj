@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha de Raciocínio Lógico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha de Raciocínio Lógico-Matemático</h1><p class="sub">8 casas: tabela-verdade, negações, equivalências, combinatória, probabilidade, sequências, regra de três e porcentagem, conjuntos e geometria. Tenha papel e caneta por perto. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado no programa de Raciocínio Lógico-Matemático do edital.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'pro',nome:'Proposições e tabela-verdade',cor:'#2340d6',
+ cola:['E (∧): só é V se as duas forem V. OU (∨): só é F se as duas forem F.','SE... ENTÃO (→): só é F quando V → F ("Vera Fischer é falsa"). SE E SOMENTE SE (↔): V quando as duas têm o mesmo valor.','Tautologia: sempre V (p ∨ ~p). Contradição: sempre F (p ∧ ~p).','Número de linhas da tabela-verdade = 2ⁿ (n proposições simples).'],
+ q:[
+ {t:'mc',p:'Se p é verdadeira e q é falsa, a proposição p → q é:',o:['Verdadeira','Falsa','Indeterminada','Tautologia'],a:1,e:'O condicional só é falso no caso V → F.'},
+ {t:'mc',p:'"Estudo e passo" é verdadeira quando:',o:['Pelo menos uma parte é V','As duas partes são V','As duas são F','Só a primeira é V'],a:1,e:'Conjunção.'},
+ {t:'vf',p:'"Gravo de manhã ou gravo à tarde" só é falsa se nenhuma das duas acontecer.',a:true,e:'Disjunção inclusiva.'},
+ {t:'mc',p:'Quantas linhas tem a tabela-verdade de uma proposição com 3 proposições simples?',o:['3','6','8','9'],a:2,e:'2³ = 8.'},
+ {t:'mc',p:'É uma tautologia:',o:['p ∧ ~p','p ∨ ~p','p → ~p','p ↔ ~p'],a:1,e:'Sempre verdadeira.'},
+ {t:'vf',p:'Se p é falsa, então p → q é verdadeira, qualquer que seja q.',a:true,e:'Antecedente falso torna o condicional verdadeiro.'},
+ {t:'mc',p:'p ↔ q é verdadeira quando:',o:['p e q têm o mesmo valor lógico','p é V e q é F','Só q é V','Nunca'],a:0,e:'Bicondicional.'}]},
+{id:'neg',nome:'Negações',cor:'#ff5a3c',
+ cola:['~(p ∧ q) = ~p ∨ ~q. ~(p ∨ q) = ~p ∧ ~q (De Morgan: troca E por OU e nega tudo).','~(p → q) = p ∧ ~q ("mantém a primeira E nega a segunda"). Negação de condicional nunca é outro condicional.','Todo A é B → Algum A não é B. Nenhum A é B → Algum A é B. Algum A é B → Nenhum A é B.','~(p ↔ q) = p ou q exclusivo (um ou outro, mas não ambos).'],
+ q:[
+ {t:'mc',p:'Negação de "Ana edita e Léo grava":',o:['Ana não edita e Léo não grava','Ana não edita ou Léo não grava','Ana edita ou Léo grava','Se Ana edita, Léo não grava'],a:1,e:'De Morgan: troca E por OU.'},
+ {t:'mc',p:'Negação de "Se chove, a gravação é cancelada":',o:['Se não chove, não é cancelada','Chove e a gravação não é cancelada','Não chove e é cancelada','Chove ou não é cancelada'],a:1,e:'~(p → q) = p ∧ ~q.'},
+ {t:'mc',p:'Negação de "Todo editor usa Premiere":',o:['Nenhum editor usa Premiere','Algum editor não usa Premiere','Todo editor não usa Premiere','Algum editor usa Premiere'],a:1,e:'Todo → algum não.'},
+ {t:'mc',p:'Negação de "Nenhum técnico é estagiário":',o:['Todo técnico é estagiário','Algum técnico é estagiário','Algum técnico não é estagiário','Nenhum estagiário é técnico'],a:1,e:'Nenhum → algum.'},
+ {t:'vf',p:'A negação de "Gravo ou edito" é "Não gravo e não edito".',a:true,e:'~(p ∨ q) = ~p ∧ ~q.'},
+ {t:'vf',p:'A negação de "Se estudo, passo" é "Se não estudo, não passo".',a:false,e:'É "Estudo e não passo".'}]},
+{id:'equ',nome:'Equivalências e condições',cor:'#7b3fe4',
+ cola:['p → q ≡ ~q → ~p (contrapositiva: inverte e nega). p → q ≡ ~p ∨ q ("ou nega a primeira ou mantém a segunda").','CUIDADO: p → q NÃO equivale a q → p (recíproca) nem a ~p → ~q (inversa).','p → q: p é condição SUFICIENTE para q; q é condição NECESSÁRIA para p.','"Só se", "somente se" indicam condição necessária: "passo só se estudo" = passo → estudo.'],
+ q:[
+ {t:'mc',p:'"Se é editor, usa Premiere" equivale a:',o:['Se usa Premiere, é editor','Se não é editor, não usa Premiere','Se não usa Premiere, não é editor','É editor e não usa Premiere'],a:2,e:'Contrapositiva.'},
+ {t:'mc',p:'"Se chove, fico em casa" também equivale a:',o:['Não chove ou fico em casa','Chove e fico em casa','Não chove e não fico em casa','Chove ou não fico em casa'],a:0,e:'p → q ≡ ~p ∨ q.'},
+ {t:'vf',p:'Em "Se estudo, então passo", estudar é condição suficiente para passar.',a:true,e:'E passar é condição necessária para ter estudado.'},
+ {t:'vf',p:'"Se A, então B" é equivalente a "Se B, então A".',a:false,e:'Essa é a recíproca, que não é equivalente.'},
+ {t:'mc',p:'"Ser aprovado é condição necessária para tomar posse." Equivale a:',o:['Se é aprovado, toma posse','Se toma posse, foi aprovado','Se não toma posse, não foi aprovado','Toma posse se e somente se é aprovado'],a:1,e:'A condição necessária fica depois da seta: posse → aprovado.'},
+ {t:'mc',p:'"Só publico o vídeo se ele for aprovado" equivale a:',o:['Se publico, foi aprovado','Se for aprovado, publico','Publico e foi aprovado','Não publico ou não foi aprovado'],a:0,e:'"Só se" introduz a condição necessária.'}]},
+{id:'com',nome:'Contagem e combinatória',cor:'#0f8f8a',
+ cola:['Princípio multiplicativo: etapas independentes → multiplica (3 camisas × 4 calças = 12).','Permutação: n! (todos em ordem). Com repetição: divide pelos fatoriais das repetições.','Arranjo (a ordem importa): n!/(n−p)!. Ex.: presidente e vice entre 6 = 6 × 5 = 30.','Combinação (a ordem não importa): n!/[p!(n−p)!]. Ex.: comissão de 3 entre 8 = 56.'],
+ q:[
+ {t:'mc',p:'Quantos anagramas tem a palavra VIDEO?',o:['24','60','120','720'],a:2,e:'5 letras distintas: 5! = 120.'},
+ {t:'mc',p:'Quantos anagramas tem CAMERA? (a letra A se repete)',o:['720','360','180','120'],a:1,e:'6!/2! = 720/2 = 360.'},
+ {t:'mc',p:'Uma comissão de 3 pessoas será escolhida entre 8 servidores. Quantas comissões são possíveis?',o:['24','56','336','512'],a:1,e:'C(8,3) = 8×7×6/6 = 56.'},
+ {t:'mc',p:'Entre 6 candidatos, escolhem-se um diretor e um assistente. Quantas possibilidades?',o:['12','15','30','36'],a:2,e:'Arranjo: 6 × 5 = 30 (a ordem importa).'},
+ {t:'mc',p:'Uma senha tem 4 dígitos de 0 a 9, podendo repetir. Quantas senhas existem?',o:['5.040','10.000','40','9.999'],a:1,e:'10⁴ = 10.000.'},
+ {t:'mc',p:'Para um vídeo, há 3 trilhas e 4 vinhetas possíveis. Quantas combinações trilha + vinheta?',o:['7','12','24','64'],a:1,e:'Princípio multiplicativo: 3 × 4.'}]},
+{id:'prb',nome:'Probabilidade',cor:'#c2185b',
+ cola:['P = casos favoráveis ÷ casos possíveis.','Eventos independentes e simultâneos ("e"): multiplica. Eventos excludentes ("ou"): soma.','Sem reposição: o total diminui a cada retirada.','"Pelo menos um" = 1 − P(nenhum).'],
+ q:[
+ {t:'mc',p:'Lançando um dado comum, a probabilidade de sair número par é:',o:['1/6','1/3','1/2','2/3'],a:2,e:'3 pares em 6.'},
+ {t:'mc',p:'Lançando duas moedas, a probabilidade de saírem duas caras é:',o:['1/2','1/3','1/4','3/4'],a:2,e:'1/2 × 1/2.'},
+ {t:'mc',p:'Uma caixa tem 3 cabos XLR e 2 HDMI. Retirando 1 ao acaso, P(HDMI) =',o:['2/3','2/5','3/5','1/2'],a:1,e:'2 de 5.'},
+ {t:'mc',p:'Na mesma caixa (3 XLR, 2 HDMI), retirando 2 sem reposição, P(os dois HDMI) =',o:['1/10','4/25','1/5','2/5'],a:0,e:'2/5 × 1/4 = 2/20 = 1/10.'},
+ {t:'mc',p:'Lançando 3 moedas, a probabilidade de sair pelo menos uma cara é:',o:['1/8','3/8','1/2','7/8'],a:3,e:'1 − P(nenhuma cara) = 1 − 1/8.'},
+ {t:'vf',p:'Se a probabilidade de chover é 30%, a probabilidade de não chover é 70%.',a:true,e:'Evento complementar: 1 − P.'}]},
+{id:'seq',nome:'Sequências, PA e PG',cor:'#e08a00',
+ cola:['PA (soma uma razão r): aₙ = a₁ + (n−1)r. Soma: Sₙ = (a₁ + aₙ)·n/2.','PG (multiplica por q): aₙ = a₁·qⁿ⁻¹.','Fibonacci: cada termo é a soma dos dois anteriores (1, 1, 2, 3, 5, 8, 13...).','Sequências de letras: conte a posição no alfabeto e procure o padrão (A, C, E, G → pula uma).'],
+ q:[
+ {t:'mc',p:'Na PA 3, 7, 11, 15..., o 10º termo é:',o:['36','39','40','43'],a:1,e:'3 + 9×4 = 39.'},
+ {t:'mc',p:'A soma dos números de 1 a 100 é:',o:['5.000','5.050','5.100','10.100'],a:1,e:'(1 + 100) × 100/2.'},
+ {t:'mc',p:'Na PG 2, 6, 18..., o 5º termo é:',o:['54','108','162','486'],a:2,e:'2 × 3⁴ = 162.'},
+ {t:'mc',p:'Próximo termo de 1, 1, 2, 3, 5, 8, ...',o:['11','12','13','16'],a:2,e:'5 + 8 = 13.'},
+ {t:'mc',p:'Próxima letra: A, C, E, G, ...',o:['H','I','J','K'],a:1,e:'Pula uma letra.'},
+ {t:'mc',p:'Próximo termo de 2, 5, 11, 23, ...',o:['35','46','47','48'],a:2,e:'Cada termo = anterior × 2 + 1: 23 × 2 + 1 = 47.'}]},
+{id:'raz',nome:'Razão, proporção, regra de três e %',cor:'#00897b',
+ cola:['Regra de três direta: grandezas crescem juntas. Inversa: uma cresce e a outra diminui (mais editores → menos dias).','Composta: monte a tabela e verifique, uma a uma, se cada grandeza é direta ou inversa em relação à incógnita.','Aumentos e descontos sucessivos se MULTIPLICAM: +20% e −20% = 1,2 × 0,8 = 0,96 (perda de 4%).','Princípio da regressão: desfaça as operações de trás para frente.'],
+ q:[
+ {t:'mc',p:'5 editores fazem um trabalho em 10 dias. Com o mesmo ritmo, 10 editores levariam:',o:['20 dias','10 dias','5 dias','2 dias'],a:2,e:'Inversamente proporcional.'},
+ {t:'mc',p:'Um preço sobe 20% e depois cai 20%. Em relação ao original, o preço final:',o:['É igual','É 4% menor','É 4% maior','É 2% menor'],a:1,e:'1,2 × 0,8 = 0,96.'},
+ {t:'mc',p:'15% de 240 é:',o:['24','30','36','40'],a:2,e:'0,15 × 240 = 36.'},
+ {t:'mc',p:'6 máquinas, 8 horas por dia, produzem 480 peças. Quantas peças produzem 4 máquinas, 6 horas por dia, no mesmo período?',o:['180','240','320','360'],a:1,e:'480 × (4/6) × (6/8) = 240.'},
+ {t:'mc',p:'Pensei num número, dobrei, somei 4 e obtive 20. O número é:',o:['6','8','10','12'],a:1,e:'Regressão: (20 − 4) ÷ 2 = 8.'},
+ {t:'mc',p:'Numa planta em escala 1:100, 3 cm correspondem a:',o:['30 cm','3 m','30 m','300 m'],a:1,e:'3 cm × 100 = 300 cm = 3 m.'}]},
+{id:'con',nome:'Conjuntos, geometria e equações',cor:'#5d4037',
+ cola:['n(A ∪ B) = n(A) + n(B) − n(A ∩ B). Conjunto com n elementos tem 2ⁿ subconjuntos.','Pitágoras: a² = b² + c² (3, 4, 5). Soma dos ângulos internos do polígono: (n − 2) × 180°.','Áreas: retângulo b·h; triângulo b·h/2; círculo πr². Volume do cubo: a³.','2º grau: ax² + bx + c = 0; soma das raízes = −b/a; produto = c/a.'],
+ q:[
+ {t:'mc',p:'Numa pesquisa, 30 pessoas assistem ao canal A, 20 ao B e 10 aos dois. Quantas assistem a pelo menos um?',o:['30','40','50','60'],a:1,e:'30 + 20 − 10.'},
+ {t:'mc',p:'Quantos subconjuntos tem um conjunto com 4 elementos?',o:['4','8','12','16'],a:3,e:'2⁴ = 16.'},
+ {t:'mc',p:'Triângulo retângulo com catetos 6 e 8. A hipotenusa mede:',o:['10','12','14','48'],a:0,e:'36 + 64 = 100 → 10.'},
+ {t:'mc',p:'A soma dos ângulos internos de um hexágono é:',o:['540°','720°','900°','1.080°'],a:1,e:'(6 − 2) × 180°.'},
+ {t:'mc',p:'As raízes de x² − 5x + 6 = 0 são:',o:['1 e 6','2 e 3','−2 e −3','−1 e 6'],a:1,e:'Soma 5, produto 6.'},
+ {t:'mc',p:'Se 2x + 6 = 20, então x vale:',o:['5','7','8','13'],a:1,e:'2x = 14.'},
+ {t:'mc',p:'Volume de um cubo de aresta 3 m:',o:['9 m³','18 m³','27 m³','36 m³'],a:2,e:'3³.'}]}
+];
+
+const K='trilhaRlm1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Tabela-verdade','Negações','Equivalências','Combinatória','Probabilidade','Sequências','Regra de três','Conjuntos e geom.'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>

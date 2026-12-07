@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha de Informática</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha de Informática</h1><p class="sub">8 casas: Windows 11, arquivos e pastas, Excel, Word e PowerPoint, Google Drive e Docs, Gmail/Agenda/Tarefas/Meet, navegadores e segurança. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado no programa de Informática do edital. Atalhos do Office considerados na versão em português.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'win',nome:'Windows 11: atalhos',cor:'#2340d6',
+ cola:['Win+E: Explorador de Arquivos. Win+D: área de trabalho. Win+L: bloqueia. Win+I: Configurações. Win+V: histórico da área de transferência.','Win+Shift+S: captura de tela (recorte). Win+Tab: visão de tarefas e áreas de trabalho virtuais. Win+Z: layouts de ajuste (snap). Win+. (ponto): emojis.','Ctrl+Shift+Esc: Gerenciador de Tarefas. Alt+Tab: alterna janelas. Alt+F4: fecha a janela.','F2: renomear. Shift+Delete: exclui sem ir para a Lixeira. Ctrl+Z: desfazer.'],
+ q:[
+ {t:'mc',p:'Atalho que abre o histórico da área de transferência no Windows 11:',o:['Win+V','Ctrl+V','Win+C','Ctrl+Shift+V'],a:0,e:'Precisa estar ativado nas configurações.'},
+ {t:'mc',p:'Atalho que bloqueia o computador:',o:['Win+D','Win+L','Win+E','Alt+F4'],a:1,e:'Win+D mostra a área de trabalho; Win+E abre o Explorador.'},
+ {t:'mc',p:'Abre diretamente o Gerenciador de Tarefas:',o:['Ctrl+Alt+Tab','Ctrl+Shift+Esc','Win+T','Alt+Esc'],a:1,e:'Ctrl+Alt+Del abre uma tela de opções.'},
+ {t:'mc',p:'Atalho para capturar uma região da tela:',o:['Win+Shift+S','PrtSc+Alt','Ctrl+P','Win+S'],a:0,e:'Ferramenta de Captura.'},
+ {t:'vf',p:'Shift+Delete exclui o arquivo sem enviá-lo para a Lixeira.',a:true,e:'Exclusão permanente (pede confirmação).'},
+ {t:'mc',p:'Tecla que renomeia o arquivo selecionado:',o:['F1','F2','F5','F12'],a:1,e:'F5 atualiza.'},
+ {t:'mc',p:'Win+Tab abre:',o:['O menu Iniciar','A visão de tarefas e as áreas de trabalho virtuais','As Configurações','A pesquisa'],a:1,e:'Também mostra a linha do tempo de janelas.'}]},
+{id:'arq',nome:'Arquivos e pastas',cor:'#ff5a3c',
+ cola:['Arrastar na MESMA unidade = mover. Para OUTRA unidade = copiar. Ctrl+arrastar copia; Shift+arrastar move.','Nomes não aceitam: \\ / : * ? " < > |.','Arquivos de pen drive e unidades de rede, em geral, não vão para a Lixeira ao serem excluídos.','Extensões: .docx (Word), .xlsx (Excel), .pptx (PowerPoint), .pdf, .mp4, .zip (compactado).'],
+ q:[
+ {t:'mc',p:'Arrastar um arquivo de C: para um pen drive, sem teclas, faz:',o:['Mover','Copiar','Excluir','Criar atalho'],a:1,e:'Para outra unidade, o padrão é copiar.'},
+ {t:'mc',p:'Caractere NÃO permitido em nome de arquivo no Windows:',o:['_ (sublinhado)','- (hífen)','? (interrogação)','( parêntese'],a:2,e:'Proibidos: \\ / : * ? " < > |'},
+ {t:'vf',p:'Arquivos excluídos de um pen drive normalmente vão para a Lixeira do Windows.',a:false,e:'Em geral são excluídos direto.'},
+ {t:'mc',p:'Tecla que, segurada ao arrastar dentro da mesma unidade, faz COPIAR:',o:['Shift','Ctrl','Alt','Tab'],a:1,e:'Shift força mover; Alt cria atalho.'},
+ {t:'mc',p:'A extensão de uma apresentação do PowerPoint atual é:',o:['.docx','.xlsx','.pptx','.ppx'],a:2,e:''},
+ {t:'vf',p:'Arrastar um arquivo entre pastas da mesma unidade, sem teclas, move o arquivo.',a:true,e:'Mesma unidade = mover.'}]},
+{id:'xls',nome:'Excel',cor:'#7b3fe4',
+ cola:['Fórmula começa com =. Referência absoluta $A$1 (não muda ao copiar); mista $A1 ou A$1; F4 alterna os tipos. & concatena textos.','SOMA, MÉDIA, MÁXIMO, MÍNIMO, SE, PROCV, CONT.SE. CONT.NÚM conta números; CONT.VALORES conta células não vazias. MÉDIA ignora vazias e texto.','Precedência: ( ) → ^ → * e / → + e −. Ex.: =2+3*2^2 = 14.','Erros: #DIV/0! (divisão por zero), #N/D (PROCV não acha), #REF! (referência inválida), #NOME? (função escrita errado), #VALOR! (tipo errado).'],
+ q:[
+ {t:'mc',p:'Resultado de =2+3*2^2:',o:['14','20','100','26'],a:0,e:'2^2 = 4; 3 × 4 = 12; 12 + 2 = 14.'},
+ {t:'mc',p:'A fórmula =A1+$B$1, em C1, é copiada para C2. Fica:',o:['=A2+$B$2','=A2+$B$1','=A1+$B$1','=B2+$B$1'],a:1,e:'A parte absoluta não muda.'},
+ {t:'mc',p:'Com A1 = 6,5, o resultado de =SE(A1>=7;"Aprovado";"Reprovado") é:',o:['Aprovado','Reprovado','#VALOR!','6,5'],a:1,e:'6,5 não é maior ou igual a 7.'},
+ {t:'mc',p:'Erro exibido quando o PROCV não encontra o valor procurado:',o:['#DIV/0!','#N/D','#REF!','#NOME?'],a:1,e:'Não disponível.'},
+ {t:'mc',p:'Função que conta as células NÃO vazias de um intervalo:',o:['CONT.NÚM','CONT.VALORES','CONTAR.VAZIO','SOMA'],a:1,e:'CONT.NÚM conta só números.'},
+ {t:'mc',p:'Operador que junta textos de duas células:',o:['+','&','#','%'],a:1,e:'="Ana"&" "&"Léo".'},
+ {t:'vf',p:'A tecla F4, ao editar uma fórmula, alterna entre referências relativas, absolutas e mistas.',a:true,e:'A1 → $A$1 → A$1 → $A1.'}]},
+{id:'wrd',nome:'Word e PowerPoint',cor:'#0f8f8a',
+ cola:['Word em português: Ctrl+N negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+B salvar, Ctrl+O novo, Ctrl+A abrir, Ctrl+T selecionar tudo, Ctrl+L localizar, Ctrl+U substituir.','Alinhamento: Ctrl+Q esquerda, Ctrl+E centralizar, Ctrl+G direita, Ctrl+J justificar. Ctrl+Enter: quebra de página.','Pincel de formatação copia o formato. Controlar alterações (guia Revisão) registra as edições.','PowerPoint: F5 apresenta desde o início; Shift+F5 a partir do slide atual. Slide mestre padroniza o layout. Transição = entre slides; animação = objetos dentro do slide.'],
+ q:[
+ {t:'mc',p:'No Word em português, o atalho de negrito é:',o:['Ctrl+B','Ctrl+N','Ctrl+G','Ctrl+S'],a:1,e:'Ctrl+B salva; Ctrl+S sublinha.'},
+ {t:'mc',p:'No Word em português, Ctrl+E:',o:['Abre um arquivo','Centraliza o parágrafo','Exclui','Envia por e-mail'],a:1,e:'Ctrl+J justifica.'},
+ {t:'mc',p:'No PowerPoint, inicia a apresentação a partir do slide atual:',o:['F5','Shift+F5','Ctrl+F5','Alt+F5'],a:1,e:'F5 começa do primeiro slide.'},
+ {t:'vf',p:'No PowerPoint, transição é o efeito entre um slide e outro; animação é o efeito em objetos dentro do slide.',a:true,e:'Pegadinha comum.'},
+ {t:'mc',p:'Recurso do Word que registra as edições feitas por cada revisor:',o:['Pincel de formatação','Controlar alterações','Mala direta','Estilos'],a:1,e:'Guia Revisão.'},
+ {t:'mc',p:'Insere uma quebra de página no Word:',o:['Shift+Enter','Ctrl+Enter','Alt+Enter','Tab'],a:1,e:'Shift+Enter é quebra de linha.'},
+ {t:'vf',p:'O slide mestre permite padronizar fontes, cores e logotipo em todos os slides.',a:true,e:'Guia Exibir → Slide Mestre.'}]},
+{id:'drv',nome:'Google Drive e Docs',cor:'#c2185b',
+ cola:['Perfis: Leitor (só vê), Comentador (vê e comenta/sugere), Editor (edita e, em regra, pode compartilhar, salvo restrição do proprietário).','Acesso geral: Restrito (só quem foi adicionado) ou "Qualquer pessoa com o link".','Itens na lixeira do Drive são excluídos definitivamente após 30 dias.','Docs: edição simultânea, histórico de versões, modo Sugestão, download como .docx ou .pdf.'],
+ q:[
+ {t:'mc',p:'Perfil do Google Drive que permite comentar e sugerir, mas não editar diretamente:',o:['Leitor','Comentador','Editor','Proprietário'],a:1,e:''},
+ {t:'vf',p:'Por padrão, um editor de arquivo do Drive pode compartilhá-lo com outras pessoas, a menos que o proprietário restrinja.',a:true,e:'Configuração nas opções de compartilhamento.'},
+ {t:'mc',p:'Arquivos na lixeira do Google Drive são excluídos permanentemente após:',o:['7 dias','15 dias','30 dias','90 dias'],a:2,e:''},
+ {t:'mc',p:'Recurso do Google Docs para ver e restaurar versões anteriores do documento:',o:['Histórico de versões','Modo leitura','Controle de vírus','Formatação condicional'],a:0,e:'Arquivo → Histórico de versões.'},
+ {t:'vf',p:'No Google Docs, o modo Sugestão registra alterações como propostas, que podem ser aceitas ou rejeitadas.',a:true,e:'Equivalente ao "controlar alterações".'},
+ {t:'mc',p:'Com o acesso "Restrito", podem abrir o arquivo:',o:['Qualquer pessoa com o link','Só as pessoas adicionadas','Todo o domínio público','Ninguém, nem o dono'],a:1,e:''}]},
+{id:'gml',nome:'Gmail, Agenda, Tarefas e Meet',cor:'#e08a00',
+ cola:['Gmail usa MARCADORES (um e-mail pode ter vários), não pastas. Arquivar tira da caixa de entrada sem excluir.','Cc: cópia visível. Cco: cópia oculta (os outros não veem quem recebeu). Desfazer envio: alguns segundos (até 30 s).','Agenda: criar evento, convidar pessoas, adicionar videoconferência do Meet, anexar arquivo do Drive, ver disponibilidade.','Tarefas: listas, datas, subtarefas; integra com Gmail e Agenda. Meet: compartilhar tela, legendas automáticas, gravação conforme o plano.'],
+ q:[
+ {t:'mc',p:'No Gmail, para enviar a vários destinatários sem que um veja os outros, usa-se:',o:['Para','Cc','Cco','Responder a todos'],a:2,e:'Cópia oculta.'},
+ {t:'vf',p:'No Gmail, arquivar uma mensagem a exclui definitivamente.',a:false,e:'Só a tira da caixa de entrada; continua em "Todos os e-mails".'},
+ {t:'vf',p:'Uma mesma mensagem do Gmail pode ter vários marcadores.',a:true,e:'Diferente de pastas.'},
+ {t:'mc',p:'Ao criar um evento no Google Agenda, é possível:',o:['Só definir o título','Convidar pessoas, adicionar videoconferência do Meet e anexar arquivos','Apenas enviar e-mail','Editar planilhas'],a:1,e:''},
+ {t:'mc',p:'Ferramenta do Google Workspace para listas de afazeres com prazos e subtarefas:',o:['Google Slides','Google Tarefas','Google Forms','Google Sites'],a:1,e:'Integra com Gmail e Agenda.'},
+ {t:'vf',p:'O Gmail permite desfazer o envio de uma mensagem por alguns segundos após clicar em enviar.',a:true,e:'Configurável até 30 segundos.'}]},
+{id:'nav',nome:'Navegadores',cor:'#00897b',
+ cola:['Ctrl+T nova guia; Ctrl+W fecha a guia; Ctrl+Shift+T reabre a guia fechada; Ctrl+Tab alterna guias.','Chrome: Ctrl+Shift+N janela anônima. Firefox: Ctrl+Shift+P janela privativa.','Ctrl+H histórico; Ctrl+J downloads; Ctrl+D favoritar; Ctrl+L barra de endereço; F5 recarrega; Ctrl+F5 recarrega ignorando o cache.','Anônimo NÃO esconde do provedor, do empregador nem dos sites; só não guarda histórico, cookies e formulários no aparelho. Downloads permanecem.'],
+ q:[
+ {t:'mc',p:'Reabre a última guia fechada no Chrome e no Firefox:',o:['Ctrl+Shift+T','Ctrl+T','Ctrl+Z','Ctrl+Shift+N'],a:0,e:''},
+ {t:'mc',p:'Abre uma janela privativa no Firefox:',o:['Ctrl+Shift+N','Ctrl+Shift+P','Ctrl+P','Ctrl+Alt+P'],a:1,e:'No Chrome a anônima é Ctrl+Shift+N.'},
+ {t:'vf',p:'A navegação anônima impede que o provedor de internet veja os sites acessados.',a:false,e:'Só não guarda dados localmente.'},
+ {t:'mc',p:'Abre a lista de downloads no Chrome:',o:['Ctrl+D','Ctrl+H','Ctrl+J','Ctrl+L'],a:2,e:'Ctrl+D favorita; Ctrl+H histórico.'},
+ {t:'vf',p:'Arquivos baixados numa janela anônima continuam salvos no computador após fechar a janela.',a:true,e:''},
+ {t:'mc',p:'Atalho que adiciona a página aos favoritos:',o:['Ctrl+F','Ctrl+D','Ctrl+B','Ctrl+S'],a:1,e:''}]},
+{id:'seg',nome:'Segurança da informação',cor:'#5d4037',
+ cola:['Vírus: precisa de hospedeiro e de execução. Worm: se autopropaga pela rede. Trojan (cavalo de Troia): parece legítimo e abre brecha. Ransomware: criptografa e pede resgate.','Spyware espiona; keylogger captura teclas; backdoor deixa acesso oculto; botnet: rede de máquinas zumbis.','Phishing: golpe de engenharia social que imita fontes confiáveis para roubar dados.','2FA: dois fatores de tipos diferentes (algo que sabe + algo que tem ou é). Gerenciador de senhas; backup 3-2-1 (3 cópias, 2 mídias, 1 fora do local).'],
+ q:[
+ {t:'mc',p:'Malware que criptografa os arquivos e exige pagamento para liberá-los:',o:['Spyware','Ransomware','Worm','Adware'],a:1,e:''},
+ {t:'mc',p:'Código malicioso que se propaga sozinho pela rede, sem precisar de um arquivo hospedeiro:',o:['Vírus','Worm','Trojan','Keylogger'],a:1,e:'O vírus depende de hospedeiro e execução.'},
+ {t:'mc',p:'E-mail falso imitando o banco, pedindo para "confirmar a senha" num link:',o:['Phishing','Backdoor','Botnet','Firewall'],a:0,e:'Engenharia social.'},
+ {t:'vf',p:'Usar senha e código enviado ao celular é exemplo de autenticação de dois fatores.',a:true,e:'Algo que sabe + algo que tem.'},
+ {t:'vf',p:'Senha e pergunta secreta formam autenticação de dois fatores.',a:false,e:'São dois fatores do mesmo tipo (algo que você sabe).'},
+ {t:'mc',p:'Programa que parece legítimo, mas executa ações maliciosas ocultas:',o:['Cavalo de Troia (trojan)','Worm','Antivírus','Cookie'],a:0,e:''},
+ {t:'mc',p:'Na regra de backup 3-2-1, o "1" significa:',o:['Uma cópia fora do local','Um backup por ano','Uma senha','Um HD só'],a:0,e:'3 cópias, 2 mídias diferentes, 1 externa.'}]}
+];
+
+const K='trilhaInf1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Windows 11','Arquivos','Excel','Word e PPT','Drive e Docs','Gmail e Agenda','Navegadores','Segurança'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha de Audiovisual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha de Audiovisual (técnica)</h1><p class="sub">8 casas com a parte técnica do edital (itens 3, 4 e 5): sinal, formatos, câmera, planos, luz e som, equipamentos, cadeia produtiva e pós. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado nos itens 3, 4 e 5 do edital nº 1/2026, resumido sem consulta on-line.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'sin',nome:'Sinal, rádio, TV e transmissão',cor:'#2340d6',
+ cola:['Digitalizar = amostragem + quantização. Nyquist: amostrar a pelo menos 2× a maior frequência (44,1 kHz → até ~22 kHz). Mais bits = mais faixa dinâmica (~6 dB por bit).','AM: modula amplitude, OM/OC/OT, mais alcance e ruído. FM: modula frequência, mais fidelidade, menos alcance.','TV digital brasileira: ISDB-Tb (SBTVD), H.264, middleware Ginga, one-seg para celular.','Link: enlace ponto a ponto. Broadcast: um para muitos. Pool: sinal único compartilhado entre veículos. Streaming: RTMP/SRT para enviar, HLS para distribuir.'],
+ q:[
+ {t:'vf',p:'Pelo teorema de Nyquist, a taxa de amostragem deve ser pelo menos o dobro da maior frequência do sinal.',a:true,e:'Por isso 44,1 kHz cobre a audição humana (até ~20 kHz).'},
+ {t:'mc',p:'Aumentar a profundidade de bits do áudio digital (16 → 24 bits):',o:['Reduz a faixa dinâmica','Aumenta a faixa dinâmica','Aumenta a frequência máxima','Não muda nada'],a:1,e:'Cerca de 6 dB por bit. A frequência máxima depende da taxa de amostragem.'},
+ {t:'mc',p:'Emissoras em ondas tropicais (OT) e ondas médias (OM) operam em:',o:['FM','AM','TV digital','Streaming'],a:1,e:'OM, OC e OT são faixas de AM.'},
+ {t:'vf',p:'A FM tem melhor fidelidade sonora e menor alcance que a AM.',a:true,e:'AM: mais alcance e mais suscetível a ruído.'},
+ {t:'mc',p:'O middleware de interatividade da TV digital brasileira é o:',o:['Ginga','HbbTV','MHP','Tizen'],a:0,e:'Desenvolvido no Brasil para o ISDB-Tb.'},
+ {t:'mc',p:'O CREMERJ gera um único sinal da posse e o oferece a várias emissoras. Isso é:',o:['Link','Pool','Broadcast','Multicast IP'],a:1,e:'Link: enlace ponto a ponto. Broadcast: difusão de um para muitos.'},
+ {t:'mc',p:'Protocolo comum para enviar a transmissão do encoder ao YouTube Live:',o:['RTMP','FTP','SMTP','DHCP'],a:0,e:'RTMP (ou SRT). Para o espectador, a plataforma distribui via HLS/DASH.'}]},
+{id:'arq',nome:'Formatos, codecs e resolução',cor:'#ff5a3c',
+ cola:['Contêiner (MP4, MOV, MXF) ≠ codec (H.264, H.265, ProRes, DNxHR). H.265 ≈ metade do bitrate do H.264.','Long-GOP (interquadro): arquivos leves, para entrega. Intraquadro (ProRes, DNx): pesados, leves de editar.','Full HD 1920×1080; 4K UHD 3840×2160 (4096×2160 é o DCI, cinema); vertical 9:16 = 1080×1920.','Chroma 4:2:0 (entrega) × 4:2:2 (broadcast/edição). Proxy: cópia leve para editar e depois reconectar ao original.'],
+ q:[
+ {t:'vf',p:'MP4 é um codec de vídeo.',a:false,e:'MP4 é contêiner. O codec é H.264, H.265 etc.'},
+ {t:'mc',p:'Para a mesma qualidade, o H.265 em relação ao H.264 precisa de:',o:['O dobro do bitrate','Cerca de metade do bitrate','O mesmo bitrate','Dez vezes mais'],a:1,e:'Mais eficiente, porém mais pesado para processar.'},
+ {t:'mc',p:'Resolução do 4K UHD usado em TVs:',o:['4096×2160','3840×2160','2560×1440','7680×4320'],a:1,e:'4096×2160 é o 4K DCI do cinema.'},
+ {t:'mc',p:'Proporção de tela de Reels, Stories e Shorts:',o:['16:9','4:3','9:16','1:1'],a:2,e:'Vertical, 1080×1920.'},
+ {t:'vf',p:'ProRes e DNxHR geram arquivos maiores que o H.264, mas são mais leves de processar na edição.',a:true,e:'Codecs intermediários intraquadro.'},
+ {t:'mc',p:'Arquivo de baixa resolução usado para editar com fluidez e depois reconectar ao original:',o:['Proxy','LUT','Render final','Master'],a:0,e:'Fluxo de proxy (offline/online).'},
+ {t:'vf',p:'A amostragem de cor 4:2:2 guarda mais informação de cor que a 4:2:0.',a:true,e:'4:2:2 é comum em broadcast e ProRes 422; 4:2:0 em entregas web.'}]},
+{id:'cam',nome:'Câmera, lentes e exposição',cor:'#7b3fe4',
+ cola:['Triângulo da exposição: abertura (f), velocidade do obturador e ISO. ISO alto = mais ruído.','f/1.8 (número menor) = abertura maior = MENOS profundidade de campo (fundo desfocado).','Regra dos 180°: obturador = 1/(2×fps). Brasil (60 Hz): 1/60 evita flicker. Filtro ND reduz luz sem mudar a cor.','Grande angular (focal curta): campo amplo, distorce. Teleobjetiva (focal longa): comprime a perspectiva, isola o assunto.'],
+ q:[
+ {t:'mc',p:'Para desfocar o fundo numa entrevista, o mais indicado é:',o:['Fechar o diafragma (f/16)','Abrir o diafragma (f/1.8)','Aumentar o ISO','Usar grande angular colada no fundo'],a:1,e:'Abertura maior (número f menor) reduz a profundidade de campo.'},
+ {t:'mc',p:'Gravando a 30 fps, a velocidade de obturador pela regra dos 180° é:',o:['1/30','1/60','1/120','1/250'],a:1,e:'O dobro da taxa de quadros.'},
+ {t:'vf',p:'Aumentar o ISO clareia a imagem, mas tende a aumentar o ruído.',a:true,e:'Por isso prefira abrir luz ou diafragma antes de subir o ISO.'},
+ {t:'mc',p:'Filtro que reduz a quantidade de luz sem alterar as cores, permitindo abrir o diafragma ao sol:',o:['Polarizador','ND (densidade neutra)','CTO','UV'],a:1,e:'Neutral Density.'},
+ {t:'mc',p:'A lente teleobjetiva tende a:',o:['Ampliar o campo e distorcer as bordas','Comprimir a perspectiva e isolar o assunto','Aumentar a profundidade de campo sempre','Eliminar a necessidade de foco'],a:1,e:'Grande angular é que amplia e distorce.'},
+ {t:'vf',p:'No Brasil, gravar com obturador de 1/50 sob lâmpadas da rede reduz a cintilação.',a:false,e:'A rede é de 60 Hz: use 1/60 (ou múltiplos compatíveis). 1/50 é para redes de 50 Hz.'}]},
+{id:'pla',nome:'Planos, ângulos e movimentos',cor:'#0f8f8a',
+ cola:['Plano geral/aberto → americano (joelhos) → médio (cintura) → primeiro plano (busto) → close (rosto) → plano detalhe.','Plongée: de cima, diminui. Contra-plongée: de baixo, engrandece. Câmera subjetiva: ponto de vista do personagem. Plano-sequência: um plano só, sem cortes.','Pan (horizontal) e tilt (vertical): câmera gira no eixo. Travelling/dolly: câmera se desloca. Zoom: muda a focal, sem deslocar.','Regra dos 180° (eixo de ação), regra dos terços, contraplano (inverso do plano anterior), B-roll (imagens de cobertura).'],
+ q:[
+ {t:'mc',p:'O plano que enquadra a pessoa dos joelhos para cima é o:',o:['Médio','Americano','Primeiro plano','Geral'],a:1,e:'Médio: cintura. Primeiro plano: busto.'},
+ {t:'vf',p:'Na contra-plongée, a câmera fica acima do personagem.',a:false,e:'Fica abaixo, filmando de baixo para cima: engrandece.'},
+ {t:'mc',p:'Movimento em que a câmera gira no próprio eixo, na horizontal, sem se deslocar:',o:['Travelling','Pan (panorâmica)','Tilt','Dolly zoom'],a:1,e:'Tilt é o giro vertical.'},
+ {t:'vf',p:'Zoom e travelling produzem o mesmo efeito visual, pois ambos aproximam o assunto.',a:false,e:'O zoom muda a focal (perspectiva não muda); no travelling a câmera se desloca e a perspectiva muda.'},
+ {t:'mc',p:'Cena inteira gravada em uma única tomada contínua, sem cortes:',o:['Plano-sequência','Plano detalhe','Contraplano','Jump cut'],a:0,e:'Pode ter vários movimentos e enquadramentos.'},
+ {t:'mc',p:'Imagens de cobertura usadas sobre a fala do entrevistado:',o:['B-roll','Contraplano','Plongée','Chroma key'],a:0,e:'Também chamadas de imagens de apoio.'},
+ {t:'vf',p:'Cruzar o eixo de ação entre planos de um diálogo faz os personagens parecerem trocar de lado.',a:true,e:'Quebra da regra dos 180°.'}]},
+{id:'luz',nome:'Luz e som',cor:'#c2185b',
+ cola:['Três pontos: principal (key), preenchimento (fill, suaviza sombras), contraluz (back, separa do fundo). Rebatedor devolve luz; difusor suaviza.','Luz do dia ~5.600 K (azulada); tungstênio ~3.200 K (quente). CTB converte tungstênio em luz do dia; CTO faz o inverso.','Microfones: dinâmico (robusto, sem alimentação); condensador (sensível, phantom 48 V); shotgun (direcional, boom); lapela (discreto); cardioide rejeita o som de trás.','Cabo XLR é balanceado (menos ruído). 0 dBFS é o teto digital: acima disso, clipping. Foley: efeitos sonoros recriados em estúdio.'],
+ q:[
+ {t:'mc',p:'No esquema de três pontos, a luz que separa o personagem do fundo é a:',o:['Principal','Preenchimento','Contraluz','Ambiente'],a:2,e:'Back light, atrás do personagem.'},
+ {t:'vf',p:'Quanto maior a temperatura de cor em kelvin, mais quente (amarelada) é a luz.',a:false,e:'É o contrário: kelvin alto = luz mais fria (azulada).'},
+ {t:'mc',p:'Gelatina que converte luz de tungstênio para temperatura de luz do dia:',o:['CTO','CTB','ND','Difusor'],a:1,e:'CTB = color temperature blue.'},
+ {t:'vf',p:'O microfone dinâmico precisa de phantom power para funcionar.',a:false,e:'Quem precisa é o condensador.'},
+ {t:'mc',p:'Microfone indicado para captar diálogo à distância, na vara (boom), rejeitando sons laterais:',o:['Omnidirecional','Shotgun','Lapela omnidirecional','Microfone de contato'],a:1,e:'Supercardioide/hipercardioide.'},
+ {t:'mc',p:'Principal vantagem do cabo XLR balanceado:',o:['Transmitir vídeo','Rejeitar ruídos e interferências em cabos longos','Dispensar microfone','Aumentar a taxa de amostragem'],a:1,e:'3 pinos, padrão profissional.'},
+ {t:'vf',p:'Sinal acima de 0 dBFS no áudio digital provoca clipping (distorção).',a:true,e:'Grave com folga (picos por volta de -6 a -12 dBFS).'}]},
+{id:'equ',nome:'Equipamentos de set',cor:'#e08a00',
+ cola:['Monopé (1 apoio, mobilidade), tripé (estável), trilho e dolly (travelling suave), grua (movimentos verticais amplos).','Gimbal: estabilizador eletrônico motorizado. Steadicam: estabilizador mecânico com colete e braço. Drone: aéreas (ANAC, DECEA, ANATEL).','Teleprompter: texto refletido num vidro à frente da lente, o apresentador lê olhando para a câmera.','SDI: cabo coaxial (BNC), broadcast, longas distâncias. HDMI: uso doméstico, curto. Switcher (mesa de corte): alterna câmeras ao vivo.'],
+ q:[
+ {t:'mc',p:'Estabilizador mecânico com colete e braço articulado, sem motores:',o:['Gimbal','Steadicam','Monopé','Slider'],a:1,e:'O gimbal é o eletrônico motorizado.'},
+ {t:'mc',p:'Equipamento que permite ao apresentador ler o texto olhando para a lente:',o:['Teleprompter','Switcher','Monitor de referência','Claquete'],a:0,e:'O texto é refletido num vidro semitransparente diante da lente.'},
+ {t:'vf',p:'O cabo SDI é o padrão broadcast e suporta distâncias maiores que o HDMI.',a:true,e:'Coaxial com conector BNC.'},
+ {t:'mc',p:'Em transmissão ao vivo com várias câmeras, quem alterna os sinais é o:',o:['Encoder','Switcher (mesa de corte)','Gravador de áudio','Teleprompter'],a:1,e:'O encoder comprime e envia para a plataforma.'},
+ {t:'mc',p:'Para movimentos verticais amplos, subindo a câmera sobre o público:',o:['Grua','Monopé','Tripé','Rebatedor'],a:0,e:'Trilho/dolly: deslocamentos horizontais.'},
+ {t:'vf',p:'Rebatedor é um equipamento de som usado para bloquear ruídos.',a:false,e:'É de luz: devolve (rebate) luz para preencher sombras.'}]},
+{id:'cad',nome:'Cadeia produtiva e equipe',cor:'#00897b',
+ cola:['Pré-produção: briefing, pesquisa, storyline → sinopse → argumento → roteiro, storyboard, decupagem, orçamento, cronograma, casting, locações, check list, ordem do dia.','Produção: gravação, continuidade, segurança. Desprodução: devolver locações e equipamentos como encontrados. Pós: edição, som, cor, finalização, entrega.','Funções: produtor executivo (orçamento e financiamento), diretor (criação), assistente de direção (ordem do dia, ritmo do set), diretor de fotografia (luz e câmera), gaffer (chefe de elétrica), maquinista (grua, trilho), continuísta.','Decupagem: dividir o roteiro em planos e listar o que cada um exige.'],
+ q:[
+ {t:'mc',p:'Ordem das etapas do roteiro, da mais sintética à mais completa:',o:['Argumento, sinopse, storyline, roteiro','Storyline, sinopse, argumento, roteiro','Sinopse, roteiro, argumento, storyline','Roteiro, argumento, sinopse, storyline'],a:1,e:'Storyline em poucas linhas; roteiro com cenas e diálogos.'},
+ {t:'mc',p:'Responsável pelo orçamento, financiamento e viabilidade da produção:',o:['Diretor de arte','Produtor executivo','Continuísta','Gaffer'],a:1,e:'O diretor cuida da criação; o produtor executivo, do negócio.'},
+ {t:'vf',p:'O continuísta zela para que figurino, objetos e ações se mantenham coerentes entre os planos.',a:true,e:'Evita erros de continuidade na montagem.'},
+ {t:'mc',p:'Chefe da equipe de elétrica, que executa o desenho de luz do diretor de fotografia:',o:['Maquinista','Gaffer','Boom operator','Produtor de locação'],a:1,e:'O maquinista cuida de grua, trilho e suportes.'},
+ {t:'mc',p:'Etapa de desmontar o set e devolver locações e equipamentos:',o:['Decupagem','Desprodução','Pré-produção','Finalização'],a:1,e:'Faz parte da produção, ao final das gravações.'},
+ {t:'vf',p:'Decupagem é a divisão do roteiro em planos, com as necessidades técnicas de cada um.',a:true,e:'Base para a ordem do dia e o storyboard.'}]},
+{id:'pos',nome:'Pós-produção e softwares',cor:'#5d4037',
+ cola:['Edição linear (fita, sequencial) × não linear (acesso aleatório, não destrutiva). Montagem: Kuleshov (sentido pela justaposição), paralela, jump cut, corte em J (áudio antes) e em L (áudio continua).','Softwares: Premiere, Final Cut e Vegas (edição de vídeo); After Effects (motion e composição); Audition, Sound Forge (áudio); Cubase (DAW musical); LightWave 3D (3D); Encore (autoria de DVD/Blu-ray).','Correção de cor (técnica, iguala planos) → grading (estético). LOG é "lavado" e precisa de LUT. Waveform mede luminância; vectorscópio, matiz e saturação.','Render: gerar o arquivo final com o codec de entrega. Loudness: plataformas normalizam o volume (LUFS).'],
+ q:[
+ {t:'mc',p:'Software da lista do edital voltado à autoria de DVD e Blu-ray:',o:['Encore','LightWave 3D','Cubase','Sound Forge'],a:0,e:'Adobe Encore (descontinuado). LightWave é 3D; Cubase, DAW; Sound Forge, edição de áudio.'},
+ {t:'mc',p:'Software da Adobe usado principalmente para motion graphics e composição:',o:['Premiere Pro','After Effects','Audition','Encore'],a:1,e:'Premiere edita; Audition trata áudio.'},
+ {t:'vf',p:'No corte em J, o áudio do plano seguinte começa antes da sua imagem.',a:true,e:'No corte em L, o áudio do plano anterior continua após o corte.'},
+ {t:'mc',p:'O monitor que mostra os níveis de luminância da imagem é o:',o:['Vectorscópio','Waveform (forma de onda)','Histograma de áudio','Medidor de LUFS'],a:1,e:'O vectorscópio mostra matiz e saturação.'},
+ {t:'vf',p:'O color grading deve ser feito antes da correção de cor técnica.',a:false,e:'Primeiro a correção (igualar planos), depois o grading (estilo).'},
+ {t:'mc',p:'O sentido de um plano construído pela justaposição com outro na montagem é o efeito:',o:['Kuleshov','Doppler','Moiré','Rolling shutter'],a:0,e:'Experimento de Lev Kuleshov.'},
+ {t:'vf',p:'Na edição não linear, mudar um corte no início obriga a reeditar toda a sequência.',a:false,e:'Isso acontece na edição linear em fita.'}]}
+];
+
+const K='trilhaTec1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Sinal e TV','Formatos','Câmera','Planos','Luz e som','Equipamentos','Cadeia produtiva','Pós-produção'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>

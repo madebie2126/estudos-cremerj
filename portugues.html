@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha de Português</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha de Língua Portuguesa</h1><p class="sub">8 casas com a gramática que a Consulplan mais cobra: crase, concordância, regência, colocação, pontuação, conectivos, ortografia e redação oficial. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado no programa de Língua Portuguesa do edital e no Manual de Redação da Presidência da República (3ª ed.).</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'cra',nome:'Crase',cor:'#2340d6',
+ cola:['Crase = preposição A + artigo A. Teste: troque por um masculino; se virar "ao", tem crase (vou à praia → vou ao clube).','Nunca antes de: masculino, verbo, pronome de tratamento (exceto senhora/senhorita), artigo indefinido, palavra repetida (cara a cara), "a" singular antes de plural (a pessoas).','Sempre: horas (às 9h), locuções femininas (às vezes, à noite, à medida que, à custa de).','Facultativa: antes de possessivo feminino singular (à/a minha), nome de mulher, depois de "até".'],
+ q:[
+ {t:'mc',p:'Assinale a frase correta quanto à crase:',o:['Fui à pé ao estúdio.','Entreguei o roteiro à diretora.','Começou à chover.','Refiro-me à Vossa Senhoria.'],a:1,e:'"Entregar a + a diretora". Não há crase antes de masculino, verbo nem pronome de tratamento.'},
+ {t:'vf',p:'"A gravação começa às 14h." O acento grave está correto.',a:true,e:'Indicação de horas leva crase.'},
+ {t:'mc',p:'Em qual caso a crase é facultativa?',o:['Antes de pronome possessivo feminino singular','Antes de verbo','Antes de palavra masculina','Em "frente a frente"'],a:0,e:'"Enviei à/a minha equipe."'},
+ {t:'vf',p:'Em "Assisti a uma live", deveria haver crase.',a:false,e:'Não há crase antes de artigo indefinido.'},
+ {t:'mc',p:'"Vou ___ Bahia e depois ___ Brasília." Completa corretamente:',o:['à / à','a / a','à / a','a / à'],a:2,e:'Teste: "volto DA Bahia" (tem artigo → crase); "volto DE Brasília" (sem artigo → sem crase).'},
+ {t:'vf',p:'"Ele se dirigiu a pessoas da plateia." Está correto sem crase.',a:true,e:'"A" no singular antes de palavra no plural: só preposição.'}]},
+{id:'con',nome:'Concordância',cor:'#ff5a3c',
+ cola:['HAVER (existir) e FAZER (tempo) são impessoais: "havia muitas câmeras", "faz dois anos". O auxiliar também fica no singular: "deve haver".','"Mais de um" → singular. Sujeito posposto concorda normalmente: "Chegaram as autorizações".','Voz passiva sintética concorda: "Vendem-se câmeras". Índice de indeterminação fica no singular: "Precisa-se de editores".','Anexo, obrigado, mesmo, quite concordam. Menos e "haja vista" não variam. "Meio" advérbio não varia (meio cansada). "É proibido entrada" × "É proibida a entrada".'],
+ q:[
+ {t:'mc',p:'Assinale a frase correta:',o:['Haviam muitos jornalistas na coletiva.','Fazem dois anos que o estúdio abriu.','Devia haver mais câmeras no set.','Devem haver mais câmeras no set.'],a:2,e:'Haver = existir é impessoal, e o auxiliar acompanha no singular.'},
+ {t:'vf',p:'"Aluga-se salas para gravação" está correto.',a:false,e:'Voz passiva sintética: "Alugam-se salas" (salas são alugadas).'},
+ {t:'mc',p:'"___ as autorizações de uso de imagem." Completa corretamente:',o:['Segue anexo','Seguem anexas','Segue anexas','Seguem anexo'],a:1,e:'"Anexo" concorda com o substantivo; o verbo concorda com o sujeito posposto.'},
+ {t:'vf',p:'"Precisa-se de editores de vídeo" está correto com o verbo no singular.',a:true,e:'"Se" como índice de indeterminação do sujeito (verbo com preposição).'},
+ {t:'mc',p:'Ela disse: "Muito ___ pela ajuda." (falante mulher)',o:['obrigado','obrigada','obrigados','obrigadas'],a:1,e:'Concorda com quem fala.'},
+ {t:'vf',p:'"A diretora ficou meia preocupada" está correto.',a:false,e:'"Meio" com valor de "um pouco" é advérbio e não varia: "meio preocupada".'},
+ {t:'mc',p:'Assinale a correta:',o:['É proibida entrada.','É proibido a entrada.','É proibida a entrada.','São proibido entradas.'],a:2,e:'Com artigo, concorda: "é proibida a entrada". Sem artigo: "é proibido entrada".'}]},
+{id:'reg',nome:'Regência',cor:'#7b3fe4',
+ cola:['Assistir (ver) A: "assisti ao vídeo". Assistir (ajudar) sem preposição: "o médico assistiu o paciente".','Visar (objetivar) A; aspirar (desejar) A; obedecer A; preferir A A B (sem "mais" e sem "do que").','Implicar (acarretar) sem preposição: "implica custos". Chegar/ir A (não "em"). Esquecer algo; esquecer-se DE algo.','Informar alguém DE algo ou algo A alguém (nunca os dois com preposição). Namorar alguém (sem "com").'],
+ q:[
+ {t:'mc',p:'Assinale a regência correta:',o:['Assistimos o documentário.','Assistimos ao documentário.','Prefiro mais edição do que captação.','A mudança implica em custos.'],a:1,e:'Assistir (ver) pede a preposição "a".'},
+ {t:'vf',p:'"Prefiro o Premiere ao Final Cut" está de acordo com a norma-padrão.',a:true,e:'Preferir A a B.'},
+ {t:'mc',p:'"A nova política ___ maior transparência." Completa corretamente:',o:['implica em','implica','implica a','implica com'],a:1,e:'Implicar = acarretar, transitivo direto.'},
+ {t:'vf',p:'"Os candidatos aspiram o cargo de analista" está correto.',a:false,e:'Aspirar (desejar) pede "a": "aspiram ao cargo".'},
+ {t:'mc',p:'Assinale a correta:',o:['Chegamos no estúdio cedo.','Informamos aos servidores de que haverá gravação.','Esqueci do briefing.','Esqueci-me do briefing.'],a:3,e:'Esquecer-se DE (pronominal) ou esquecer algo: "Esqueci o briefing".'},
+ {t:'vf',p:'"O médico assistiu o paciente" (ajudou) está correto sem preposição.',a:true,e:'Assistir = prestar assistência é transitivo direto.'}]},
+{id:'col',nome:'Colocação pronominal',cor:'#0f8f8a',
+ cola:['PRÓCLISE (antes do verbo) quando há palavra atrativa: não, nunca, ninguém, que, quem, onde, quando, se, tudo, alguém, advérbios sem vírgula.','ÊNCLISE (depois) no início de frase e após pausa: "Envie-me o arquivo." Nunca se inicia frase com pronome átono na norma-padrão.','MESÓCLISE com futuro do presente/pretérito sem palavra atrativa: "Enviar-lhe-ei", "dir-se-ia".','Proibido: ênclise com futuro ("darei-te") e com particípio ("tinha enviado-me").'],
+ q:[
+ {t:'mc',p:'Assinale a frase correta quanto à colocação pronominal:',o:['Me envie o roteiro.','Não envie-me o roteiro.','Envie-me o roteiro.','Enviarei-te o roteiro.'],a:2,e:'Início de frase pede ênclise; "não" pede próclise; futuro não aceita ênclise.'},
+ {t:'vf',p:'"Ninguém se manifestou" está correto.',a:true,e:'"Ninguém" é atrativo: próclise.'},
+ {t:'mc',p:'Com o verbo no futuro do presente e sem palavra atrativa, usa-se:',o:['Ênclise: "enviarei-lhe"','Mesóclise: "enviar-lhe-ei"','Sempre próclise no início','Qualquer posição'],a:1,e:'Mesóclise.'},
+ {t:'vf',p:'"Quando apresentou-se o roteiro, houve aplausos" está correto.',a:false,e:'"Quando" atrai o pronome: "quando se apresentou".'},
+ {t:'mc',p:'Está correta:',o:['Tudo resolveu-se.','Tudo se resolveu.','Se resolveu tudo.','Tudo resolver-se-á-ia.'],a:1,e:'"Tudo" (pronome indefinido) atrai.'},
+ {t:'vf',p:'"Tinha enviado-lhe o convite" está correto.',a:false,e:'Não há ênclise com particípio: "tinha-lhe enviado" ou "lhe tinha enviado".'}]},
+{id:'pon',nome:'Pontuação',cor:'#c2185b',
+ cola:['NÃO se separa sujeito do verbo nem verbo do complemento com vírgula.','Vírgula: vocativo, aposto explicativo, adjunto adverbial deslocado (obrigatória se longo), orações adjetivas explicativas, antes de "mas/porém", conjunções intercaladas (porém, contudo, portanto).','Oração adjetiva restritiva: SEM vírgula (restringe). Explicativa: COM vírgula (generaliza). Muda o sentido!','Dois-pontos: enumeração, citação, explicação. Ponto e vírgula: separa itens longos ou orações já com vírgulas.'],
+ q:[
+ {t:'mc',p:'Assinale a pontuação correta:',o:['Os editores do CREMERJ, finalizaram o vídeo.','Os editores do CREMERJ finalizaram, o vídeo.','Os editores do CREMERJ finalizaram o vídeo.','Os editores, do CREMERJ finalizaram o vídeo.'],a:2,e:'Não se separa sujeito do verbo, nem verbo do complemento.'},
+ {t:'vf',p:'"Os médicos que participaram da campanha receberam certificado" e "Os médicos, que participaram da campanha, receberam certificado" têm o mesmo sentido.',a:false,e:'Sem vírgula (restritiva): só os que participaram. Com vírgulas (explicativa): todos os médicos participaram.'},
+ {t:'mc',p:'Em "Léo, envie o arquivo final", a vírgula isola:',o:['Um aposto','Um vocativo','Um adjunto adverbial','O sujeito'],a:1,e:'Vocativo: chamamento.'},
+ {t:'vf',p:'"A gravação atrasou, mas o vídeo saiu no prazo." A vírgula antes de "mas" está correta.',a:true,e:'Orações coordenadas adversativas.'},
+ {t:'mc',p:'"O CREMERJ, autarquia federal, lançou a campanha." O trecho entre vírgulas é:',o:['Vocativo','Aposto explicativo','Oração restritiva','Objeto direto'],a:1,e:'Explica o termo anterior.'},
+ {t:'vf',p:'"A equipe precisa, portanto, rever o cronograma." As vírgulas isolam uma conjunção intercalada.',a:true,e:'Conjunção deslocada vem entre vírgulas.'}]},
+{id:'cnx',nome:'Conectivos e orações',cor:'#e08a00',
+ cola:['Adversativas: mas, porém, contudo, todavia, entretanto, no entanto. Conclusivas: logo, portanto, por isso, pois (depois do verbo).','Concessivas (+ subjuntivo): embora, ainda que, mesmo que, conquanto. Causais: porque, já que, visto que, uma vez que.','Condicionais: se, caso, desde que. Finais: para que, a fim de que. Conformativas: conforme, segundo, consoante.','Proporcionais: à medida que, à proporção que. "Na medida em que" = causa. Consecutivas: tão/tanto... que.'],
+ q:[
+ {t:'mc',p:'"Embora o orçamento fosse curto, o vídeo ficou excelente." "Embora" expressa:',o:['Causa','Concessão','Conclusão','Finalidade'],a:1,e:'Concessão, com verbo no subjuntivo.'},
+ {t:'mc',p:'Conjunção que pode substituir "porém" sem alterar o sentido:',o:['Portanto','Contudo','Porque','Conforme'],a:1,e:'Ambas adversativas.'},
+ {t:'vf',p:'"À medida que" e "na medida em que" têm o mesmo sentido.',a:false,e:'"À medida que" = proporção; "na medida em que" = causa.'},
+ {t:'mc',p:'"Choveu muito; logo, a gravação externa foi cancelada." "Logo" indica:',o:['Tempo','Conclusão','Oposição','Concessão'],a:1,e:'Conclusiva.'},
+ {t:'mc',p:'"O vídeo foi editado conforme o briefing." "Conforme" indica:',o:['Conformidade','Proporção','Causa','Finalidade'],a:0,e:'Conformativa.'},
+ {t:'vf',p:'"Gravamos cedo para que a luz estivesse suave." A oração destacada expressa finalidade.',a:true,e:'"Para que" = final.'}]},
+{id:'ort',nome:'Ortografia e acentuação',cor:'#00897b',
+ cola:['Novo Acordo: "ideia", "assembleia", "heroico" sem acento; "voo", "enjoo", "creem", "leem" sem circunflexo; trema abolido (exceto nomes próprios).','Diferenciais que ficaram: pôr (verbo) × por; pôde (passado) × pode. "Para" (verbo) perdeu o acento.','Porquês: por que (pergunta, "pelo qual"), por quê (fim de frase), porque (explicação), porquê (substantivo: "o porquê").','Mal (≠ bem) × mau (≠ bom). Há (tempo passado) × a (futuro, distância). Onde (lugar) × aonde (movimento, "ir a"). Mas (oposição) × mais (quantidade).'],
+ q:[
+ {t:'mc',p:'Grafia correta segundo o Novo Acordo:',o:['idéia','vôo','assembleia','pára (verbo)'],a:2,e:'Ditongos abertos "ei/oi" em paroxítonas perderam o acento.'},
+ {t:'mc',p:'"Não sei ___ o vídeo travou." Completa corretamente:',o:['porque','por que','porquê','por quê'],a:1,e:'Equivale a "por qual motivo", no meio da frase.'},
+ {t:'vf',p:'"Ele não pôde ir ontem" mantém o acento diferencial.',a:true,e:'Pôde (pretérito) × pode (presente).'},
+ {t:'mc',p:'"O áudio ficou ___ captado; foi um ___ dia para gravar."',o:['mau / mal','mal / mau','mal / mal','mau / mau'],a:1,e:'Mal = advérbio (oposto de bem); mau = adjetivo (oposto de bom).'},
+ {t:'vf',p:'"Daqui há dois dias o vídeo será publicado" está correto.',a:false,e:'Futuro usa "a": "daqui a dois dias". "Há" indica tempo passado.'},
+ {t:'mc',p:'"___ você vai com a câmera?"',o:['Onde','Aonde','Donde','Em onde'],a:1,e:'Ir a algum lugar: aonde (movimento).'}]},
+{id:'red',nome:'Redação oficial',cor:'#5d4037',
+ cola:['Manual da Presidência (3ª ed., 2018): atributos — clareza, precisão, objetividade, concisão, coesão, impessoalidade, formalidade e padronização.','Padrão ofício único: aviso e memorando deixaram de existir como tipos próprios. Partes: cabeçalho, identificação (OFÍCIO Nº...), local e data, endereçamento, assunto, texto, fecho, assinatura.','Fechos: "Respeitosamente" (autoridade superior, inclusive o Presidente); "Atenciosamente" (mesma hierarquia ou inferior).','Pronomes de tratamento concordam na 3ª pessoa. "Vossa" ao falar COM a autoridade; "Sua" ao falar DELA. Abolidos: "Digníssimo" e "Ilustríssimo". Vocativo do Presidente: "Excelentíssimo Senhor Presidente da República".'],
+ q:[
+ {t:'mc',p:'Fecho adequado de ofício a uma autoridade de hierarquia superior:',o:['Atenciosamente','Respeitosamente','Cordialmente','Saudações'],a:1,e:'"Atenciosamente" para mesma hierarquia ou inferior.'},
+ {t:'vf',p:'Com "Vossa Excelência", o verbo e os pronomes concordam na 2ª pessoa do plural ("vós").',a:false,e:'Concordam na 3ª pessoa: "Vossa Excelência sabe que seu..."'},
+ {t:'vf',p:'Pela 3ª edição do Manual, as formas "Digníssimo" e "Ilustríssimo" foram abolidas.',a:true,e:'Também "doutor" não é forma de tratamento.'},
+ {t:'mc',p:'Ao se referir a um ministro (falar sobre ele, não com ele), usa-se:',o:['Vossa Excelência','Sua Excelência','Vossa Senhoria','Vossa Magnificência'],a:1,e:'"Sua" = falar da pessoa. "Vossa" = falar com ela.'},
+ {t:'mc',p:'Não é atributo da redação oficial:',o:['Impessoalidade','Concisão','Rebuscamento e jargão','Padronização'],a:2,e:'O Manual pede clareza e linguagem acessível.'},
+ {t:'vf',p:'Na 3ª edição, ofício, aviso e memorando foram reunidos num só padrão, o "padrão ofício", com o nome "ofício".',a:true,e:'Aviso e memorando deixaram de existir como tipos distintos.'}]}
+];
+
+const K='trilhaPor1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Crase','Concordância','Regência','Colocação','Pontuação','Conectivos','Ortografia','Redação oficial'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>
