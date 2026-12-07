@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha da Legislação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha da Legislação – CREMERJ 2026</h1><p class="sub">8 casas, uma para cada norma do edital. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as normas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado no edital nº 1/2026 e nas normas cobradas. Lei 3.268, Decreto 44.045, Código de Ética e Lei 9.610 foram resumidos sem o texto oficial em mãos: confira os artigos antes da prova.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'lei',nome:'Lei 3.268/1957 + Decreto 44.045',cor:'#2340d6',
+ cola:['CFM + CRMs = UMA autarquia. Cada um tem personalidade jurídica de direito público e autonomia administrativa e financeira.','São supervisores da ética, julgadores e disciplinadores da classe médica.','Macete das penas (gradação): Advertência confidencial → Censura confidencial → Censura pública → Suspensão até 30 dias → Cassação (ad referendum do CFM).','Recurso de penalidade: ao CFM, em 30 dias da ciência. Para exercer: diploma registrado + inscrição no CRM do local de atividade.'],
+ q:[
+ {t:'vf',p:'CFM e CRMs constituem, em seu conjunto, uma autarquia, cada um com personalidade jurídica de direito público.',a:true,e:'Lei 3.268, art. 1º. Autonomia administrativa e financeira também.'},
+ {t:'mc',p:'Qual destas NÃO é pena disciplinar da Lei 3.268?',o:['Censura pública em publicação oficial','Multa de até 10 anuidades','Suspensão até 30 dias','Cassação do exercício profissional'],a:1,e:'Não existe multa no art. 22. São 5 penas: advertência confidencial, censura confidencial, censura pública, suspensão até 30 dias e cassação.'},
+ {t:'mc',p:'A suspensão do exercício profissional pode durar até:',o:['15 dias','30 dias','60 dias','90 dias'],a:1,e:'Até 30 dias (art. 22, d). Não confunda com os 90 dias de suspensão dos EMPREGADOS do CREMERJ (Res. 330).'},
+ {t:'vf',p:'A cassação do exercício profissional é aplicada pelo CRM ad referendum do CFM.',a:true,e:'O CRM aplica, mas depende de confirmação do Conselho Federal.'},
+ {t:'mc',p:'Prazo de recurso contra penalidade imposta por CRM:',o:['10 dias, à Justiça Federal','15 dias, ao próprio CRM','30 dias, ao CFM','60 dias, ao Ministério da Saúde'],a:2,e:'30 dias contados da ciência, para o Conselho Federal.'},
+ {t:'vf',p:'O médico pode exercer em qualquer estado com a inscrição feita em um único CRM, sem limite de tempo.',a:false,e:'A inscrição é no CRM do local da atividade. Atuação permanente em outra jurisdição exige inscrição secundária.'},
+ {t:'mc',p:'Quem aprova/homologa o Regimento Interno de um CRM?',o:['O próprio CRM, sem controle','O Ministério da Saúde','O CFM','A AMB'],a:2,e:'Lei 3.268, art. 5º, e Res. CFM 2.417/2024, art. 9º (homologação por parecer).'},
+ {t:'vf',p:'O Decreto 44.045/1958 aprova o Regulamento do CFM e dos CRMs previsto na Lei 3.268.',a:true,e:'O Decreto é o regulamento da Lei: detalha inscrição, carteira, eleições e processo disciplinar.'}]},
+{id:'cem',nome:'Código de Ética Médica',cor:'#ff5a3c',
+ cola:['Res. CFM 2.217/2018: preâmbulo, 26 princípios, 11 direitos (diceológicas), vedações (deontológicas) e 4 disposições gerais.','Art. 75 (o mais importante para você): proibido mostrar paciente reconhecível na divulgação de assuntos médicos, MESMO com autorização.','Sigilo (art. 73): só cede por motivo justo, dever legal ou consentimento ESCRITO. Continua após a morte e mesmo se o fato for público.','Publicidade (arts. 111 a 117): só caráter educativo. Proibido sensacionalismo, prescrever na mídia, anunciar empresa e divulgar tratamento sem reconhecimento científico.'],
+ q:[
+ {t:'vf',p:'Com termo de autorização assinado, o médico pode exibir o rosto do paciente em vídeo sobre caso clínico.',a:false,e:'Art. 75: vedado mesmo com autorização do paciente. É a pegadinha nº 1 para o cargo de audiovisual.'},
+ {t:'mc',p:'O sigilo médico pode ser quebrado por:',o:['Interesse jornalístico','Consentimento verbal do paciente','Motivo justo, dever legal ou consentimento escrito','Morte do paciente'],a:2,e:'Art. 73. E o sigilo permanece após a morte.'},
+ {t:'vf',p:'O médico pode prescrever medicamento a um espectador durante uma live.',a:false,e:'Vedado consultar, diagnosticar ou prescrever por qualquer meio de comunicação de massa.'},
+ {t:'mc',p:'Qual conduta é PERMITIDA ao médico na mídia?',o:['Participar de anúncio de empresa comercial','Divulgar tratamento ainda não reconhecido','Dar entrevista com caráter exclusivamente educativo','Divulgar informação de forma sensacionalista'],a:2,e:'A participação na mídia deve ter caráter exclusivamente de esclarecimento e educação da sociedade (art. 111).'},
+ {t:'vf',p:'Em anúncios, o médico deve informar nome, número do CRM com o estado e RQE ao anunciar especialidade.',a:true,e:'Regra da publicidade médica no CEM.'},
+ {t:'vf',p:'A responsabilidade médica é sempre pessoal e não pode ser presumida.',a:true,e:'Art. 1º, parágrafo único.'},
+ {t:'mc',p:'Segundo os princípios do CEM, a medicina:',o:['Pode ser exercida como comércio','Não pode, em nenhuma circunstância, ser exercida como comércio','É atividade de marketing','Depende de autorização do Estado para cada ato'],a:1,e:'Princípio fundamental: a medicina não é comércio.'},
+ {t:'vf',p:'O sigilo deixa de existir quando o fato já é de conhecimento público.',a:false,e:'Permanece mesmo que o fato seja público ou o paciente tenha falecido.'}]},
+{id:'reg',nome:'Regimento do CREMERJ',cor:'#7b3fe4',
+ cola:['20 conselheiros titulares + 20 suplentes. A AMB-RJ indica 1 efetivo e seu suplente.','Diretoria: Presidente, Vice, Secretário-Geral, 1º e 2º Secretários, Tesoureiro, 1º Tesoureiro e CORREGEDOR.','Plenária: quórum de instalação 11; decide por maioria dos presentes; empate = voto de qualidade do Presidente (menos em eleições).','Presidente e Vice não se reelegem para o mandato seguinte no mesmo cargo. 90 dias de falta sem justificativa = afastamento.'],
+ q:[
+ {t:'mc',p:'Quórum mínimo de instalação da Sessão Plenária:',o:['7 conselheiros','10 conselheiros','11 conselheiros','21 conselheiros'],a:2,e:'Art. 10 do Regimento (Res. CREMERJ 272/2013).'},
+ {t:'vf',p:'O Corregedor integra a Diretoria do CREMERJ.',a:true,e:'Art. 12. Ele supervisiona os processos ético-profissionais.'},
+ {t:'vf',p:'Presidente e Vice-Presidente podem ser reeleitos para o mandato seguinte no mesmo cargo.',a:false,e:'Vedada a reeleição para o mandato subsequente (art. 4º, § 2º).'},
+ {t:'mc',p:'Em caso de empate numa votação comum da Plenária:',o:['Nova votação no mês seguinte','Prevalece o voto de qualidade do Presidente','Decide o CFM','A proposta é arquivada'],a:1,e:'Exceto nas votações de eleição da Diretoria e número de mandatos.'},
+ {t:'mc',p:'A convocação para sessões plenárias exige antecedência mínima de:',o:['24 horas','48 horas','72 horas','15 dias'],a:2,e:'Comunicação escrita com 72 horas.'},
+ {t:'vf',p:'As sessões de julgamento do Corpo de Conselheiros são públicas e abertas.',a:false,e:'São de caráter reservado, salvo para as partes e funcionários convocados.'}]},
+{id:'330',nome:'Res. CREMERJ 330/2022 (PAD)',cor:'#0f8f8a',
+ cola:['Vale para os EMPREGADOS do CREMERJ (celetistas), usando deveres e proibições dos arts. 116 e 117 da Lei 8.112.','Escada: SINVE (investiga) → Sindicância (falta leve) → PAD (falta grave).','SINVE: aceita denúncia anônima, sem defesa, 60+60 dias. Sindicância: 2 empregados, 30+30 dias, até suspensão de 30 dias. PAD: 3 empregados, 60+60 dias.','Suspensão acima de 30 dias ou demissão = PAD obrigatório. Suspensão máxima: 90 dias.'],
+ q:[
+ {t:'mc',p:'A comissão de PAD é formada por:',o:['1 empregado','2 empregados efetivos','3 empregados efetivos','5 conselheiros'],a:2,e:'Art. 21, § 1º. Na sindicância são 2.'},
+ {t:'vf',p:'A SINVE pode começar a partir de denúncia anônima e dispensa defesa do sindicado.',a:true,e:'É procedimento preparatório, como um inquérito (arts. 13 a 15).'},
+ {t:'mc',p:'Suspensão de 45 dias exige:',o:['SINVE','Sindicância','PAD','Nada, aplica-se direto'],a:2,e:'Acima de 30 dias de suspensão, o PAD é obrigatório (art. 10).'},
+ {t:'mc',p:'Prazo da sindicância:',o:['10 dias','30 dias, prorrogável por igual período','60 dias improrrogáveis','90 dias'],a:1,e:'Art. 17, § 2º.'},
+ {t:'vf',p:'A suspensão pode ser convertida em multa de 50% por dia de remuneração, com o empregado em serviço.',a:true,e:'Art. 9º, parágrafo único.'},
+ {t:'mc',p:'Prazo para defesa escrita do acusado (um só acusado):',o:['5 dias','10 dias','15 dias','30 dias'],a:1,e:'10 dias; com dois ou mais, prazo comum de 20 dias.'},
+ {t:'mc',p:'Quem é a autoridade instauradora e que aplica a pena?',o:['O Corregedor','O Presidente do CREMERJ','O CFM','O chefe imediato'],a:1,e:'Art. 25. Quem JULGA é o conselheiro-diretor da área do acusado.'}]},
+{id:'2417',nome:'Res. CFM 2.417/2024 (Consultas)',cor:'#c2185b',
+ cola:['Fluxo: Consulta → Processo-consulta → Parecer. Tudo no PAe e no SEI-Medicina.','Requisitos: justificativa, nome completo, CRM (se médico), CPF, endereço e instituição (se por e-mail) e documentos.','Não responde caso concreto: manda para a Corregedoria. Relator: 60 + 30 dias.','Parecer NÃO pode ser revogado, só atualizado. Vista: até o fim dos debates, uma vez só, 30 dias.'],
+ q:[
+ {t:'vf',p:'Um parecer aprovado pode ser revogado pelo plenário a qualquer tempo.',a:false,e:'Não pode ser revogado: é a opinião ética da época. Pode ser atualizado (art. 7º, § 1º).'},
+ {t:'mc',p:'Qual NÃO é requisito para a consulta ser respondida?',o:['CPF','Justificativa','Comprovante de anuidade em dia','CRM, se médico'],a:2,e:'Art. 4º, § 3º. Anuidade não está na lista.'},
+ {t:'mc',p:'Prazo do relator para devolver o processo-consulta:',o:['30 dias','60 dias, prorrogável por 30','90 dias','120 dias'],a:1,e:'Art. 6º.'},
+ {t:'vf',p:'Consulta sobre um caso concreto de possível infração ética é encaminhada à Corregedoria.',a:true,e:'Art. 4º, §§ 8º e 9º.'},
+ {t:'mc',p:'As partes obrigatórias do parecer incluem:',o:['Da consulta, Do parecer, Da conclusão','Resumo, Discussão, Referências','Fatos, Direito, Pedido','Introdução e Anexos'],a:0,e:'Art. 8º: cabeçalho, ementa, "Da consulta", "Do parecer" e "Da conclusão".'},
+ {t:'vf',p:'O pedido de vista pode ser feito depois de iniciada a votação.',a:false,e:'Só até o encerramento dos debates, e uma única vez.'}]},
+{id:'295',nome:'Res. CREMERJ 295/2019 + 359/2024',cor:'#e08a00',
+ cola:['Tratam de como o CREMERJ cria RESOLUÇÕES e aprova PARECERES.','Qualquer conselheiro (efetivo ou suplente) propõe. Tramita na CODIPAR, com parecer jurídico (AJUR) que NÃO vincula.','Resolução: exposição de motivos, ementa, considerandos e artigos. Assinam Presidente + 1º Secretário.','Mudanças de 2024: só pelo PAe/SEI com certificado digital; publicação no DOU (não mais no DO do Estado); GT e comissão não viram resolução.'],
+ q:[
+ {t:'vf',p:'Depois da Res. 359/2024, a resolução aprovada é publicada no Diário Oficial do Estado do RJ.',a:false,e:'Passou a ser Portal Médico + Diário Oficial da União.'},
+ {t:'mc',p:'Quem pode propor uma resolução?',o:['Só o Presidente','Só a Diretoria','Qualquer conselheiro, efetivo ou suplente','Qualquer médico inscrito'],a:2,e:'Art. 1º.'},
+ {t:'vf',p:'Criar um grupo de trabalho é feito por resolução.',a:false,e:'Atos internos não viram resolução (art. 1º, § 3º, incluído em 2024).'},
+ {t:'vf',p:'O parecer da assessoria jurídica (AJUR) vincula o relator.',a:false,e:'Não vincula (art. 5º, parágrafo único).'},
+ {t:'mc',p:'A minuta deve chegar aos conselheiros antes da plenária com antecedência mínima de:',o:['24 horas','48 horas','72 horas','7 dias'],a:2,e:'Art. 7º, § 1º.'},
+ {t:'mc',p:'Quem assina a resolução aprovada?',o:['Relator e Corregedor','Presidente e 1º Secretário','Tesoureiro e Vice','Todos os conselheiros'],a:1,e:'Art. 16, II.'}]},
+{id:'9610',nome:'Lei 9.610/1998 (Direito autoral)',cor:'#00897b',
+ cola:['Dois tipos de direito: MORAIS (nome, integridade da obra) são inalienáveis e irrenunciáveis; PATRIMONIAIS (dinheiro) podem ser cedidos por escrito.','Qualquer uso depende de autorização prévia e expressa. Sem fins lucrativos NÃO dispensa.','Obra audiovisual: coautores = autor do argumento + diretor. Prazo: 70 anos a partir de 1º de janeiro do ano seguinte à divulgação.','Livres: citação com crédito, paródia e paráfrase, obras fixas em logradouro público.'],
+ q:[
+ {t:'vf',p:'Por ser órgão público sem fins lucrativos, o CREMERJ pode usar qualquer música em seus vídeos.',a:false,e:'Precisa de autorização prévia e expressa dos titulares (sincronização).'},
+ {t:'mc',p:'São coautores da obra audiovisual:',o:['Produtor e editor','Autor do argumento e diretor','Diretor de fotografia e montador','Elenco e roteirista'],a:1,e:'Art. 16.'},
+ {t:'mc',p:'Proteção patrimonial da obra audiovisual:',o:['50 anos da morte do diretor','70 anos a partir de 1º/jan do ano seguinte à divulgação','70 anos da gravação','Para sempre'],a:1,e:'Art. 44. A regra geral (outras obras) conta da morte do autor.'},
+ {t:'vf',p:'Os direitos morais do autor podem ser vendidos.',a:false,e:'São inalienáveis e irrenunciáveis (art. 27).'},
+ {t:'vf',p:'Filmar uma escultura instalada permanentemente numa praça é livre.',a:true,e:'Art. 48: obras em logradouros públicos podem ser representadas livremente.'},
+ {t:'vf',p:'Dar crédito ao compositor nos letreiros basta para usar a música.',a:false,e:'Crédito não substitui a autorização.'},
+ {t:'vf',p:'Contratos sobre direitos autorais são interpretados de forma restritiva.',a:true,e:'Art. 4º: o que não está no contrato não foi autorizado.'}]},
+{id:'img',nome:'Imagem e personalidade',cor:'#5d4037',
+ cola:['CF, art. 5º, X: intimidade, vida privada, honra e imagem são invioláveis, com indenização.','Código Civil, art. 11: direitos da personalidade são intransmissíveis e irrenunciáveis. Art. 20: uso de imagem pode ser proibido e indenizado.','Súmula 403 do STJ: uso comercial sem autorização gera indenização sem precisar provar prejuízo.','Na prática: termo escrito com finalidade, meios, prazo e território. Dados de saúde = dado sensível (LGPD).'],
+ q:[
+ {t:'vf',p:'A imagem só é protegida quando o uso tem fins comerciais.',a:false,e:'A CF protege sempre. O fim comercial só dispensa a prova do prejuízo (Súmula 403).'},
+ {t:'mc',p:'Os direitos da personalidade são:',o:['Transmissíveis por contrato','Intransmissíveis e irrenunciáveis','Renunciáveis por escrito','Válidos só em vida, sem proteção após a morte'],a:1,e:'CC, art. 11. Após a morte, cônjuge e parentes podem defender (art. 12).'},
+ {t:'vf',p:'Pelo STF (ADI 4815), biografias não dependem de autorização prévia do biografado.',a:true,e:'Sem prejuízo de indenização posterior por abuso.'},
+ {t:'mc',p:'Para a LGPD, dados de saúde de uma paciente entrevistada são:',o:['Dados públicos','Dados anonimizados','Dados pessoais sensíveis','Dados irrelevantes'],a:2,e:'Exigem consentimento específico e destacado ou outra base do art. 11.'},
+ {t:'vf',p:'Na publicidade de órgão público, é permitido usar a imagem do gestor para promoção pessoal.',a:false,e:'CF, art. 37, § 1º: só caráter educativo, informativo ou de orientação social.'},
+ {t:'mc',p:'O termo de uso de imagem ideal deve conter:',o:['Só a assinatura','Finalidade, meios, prazo e território','Apenas o CPF','Nada: a gravação já é o consentimento'],a:1,e:'Quanto mais específico, mais seguro (contratos são interpretados restritivamente).'}]}
+];
+
+const K='trilhaLeg1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Lei 3.268 + Decreto','Ética Médica','Regimento','Res. 330/2022','Res. CFM 2.417','Res. 295 + 359','Lei 9.610','Imagem'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>

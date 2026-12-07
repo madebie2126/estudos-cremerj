@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha da Comunicação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de tabuleiro de estudo, animado mas claro, sem infantilizar
+   IDEA: um tabuleiro de trilha com 8 casas (uma por norma), cada uma com cartas de pergunta
+   PICTURE: a trilha desenhada em SVG com casas numeradas e estrelas conquistadas
+   COLOUR and TYPE: azul cobalto (cor institucional) dominante, papel branco, coral de acento; Rubik
+   LAYOUT: título curto, tabuleiro grande, modos abaixo; a partida ocupa a tela em uma coluna */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--ok:#12a36b;--bad:#e0303a;--line:light-dark(#cdd4fb,#2d3a86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:var(--blue);color:#fff}
+header.top .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.9;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.board{background:var(--card);border-radius:22px;box-shadow:0 10px 30px rgba(20,30,90,.12);padding:14px}
+.board svg{width:100%;height:auto;display:block}
+.casa{cursor:pointer}.casa:focus{outline:none}.casa:focus circle.base,.casa:hover circle.base{stroke:var(--coral);stroke-width:5}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.mode{background:var(--card);border-radius:18px;padding:18px 20px;border:2px solid var(--line)}
+.mode h3{margin:0 0 4px;font-size:20px}.mode p{margin:0 0 12px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{background:var(--blue);color:#fff}.btn.alt{background:var(--blue2);color:var(--ink)}.btn.coral{background:var(--coral);color:#fff}
+.hide{display:none!important}
+#play{max-width:760px;margin:0 auto}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .nome{font-weight:800;font-size:20px}
+.hearts{font-size:22px;letter-spacing:2px;color:var(--bad)}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.cardq{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 30px rgba(20,30,90,.12);border-top:8px solid var(--blue)}
+.tag{display:inline-block;background:var(--blue2);color:var(--ink);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500;margin-bottom:10px}
+.perg{font-size:clamp(18px,2.4vw,22px);font-weight:500;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));border-color:var(--ok)}
+.opt.bad{background:color-mix(in srgb,var(--bad) 15%,var(--card));border-color:var(--bad)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vf .opt{text-align:center;font-size:18px}
+.exp{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--blue2)}
+.exp b{display:block;margin-bottom:4px}
+.next{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+.cola{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);border:3px dashed var(--coral)}
+.cola h2{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}.cola ul{padding-left:20px;margin:10px 0 18px}.cola li{margin-bottom:8px}
+.fim{text-align:center}.fim .big{font-size:clamp(40px,8vw,64px);font-weight:800;color:var(--coral);line-height:1}
+.star{font-size:44px;color:#f5b300;letter-spacing:4px}
+.timer{font-weight:800;font-size:22px;color:var(--coral);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cardq,.cola{animation:pop .25s ease}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="top"><div class="band">
+  <div><h1>Trilha da Comunicação – CREMERJ 2026</h1><p class="sub">8 casas com os autores, conceitos e pegadinhas de teoria da comunicação do edital. Leia a cola, responda às cartas e ganhe estrelas. 3 erros e a casa reinicia.</p></div>
+  <div class="stats"><span class="pill" id="sStars">0/24 estrelas</span><span class="pill" id="sXp">0 XP</span></div>
+</div></header>
+
+<main>
+<div class="band" id="home">
+  <div class="board"><svg id="trilha" viewBox="0 0 1000 380" role="img" aria-label="Tabuleiro com 8 casas"></svg></div>
+  <div class="modes">
+    <div class="mode"><h3>Trilha</h3><p>Clique numa casa do tabuleiro. Cada casa tem uma cola de 1 minuto e 6 a 8 cartas.</p><button class="btn" id="bNext">Jogar a próxima casa</button></div>
+    <div class="mode"><h3>Relâmpago 60s</h3><p>Verdadeiro ou falso com cartas de todas as casas. Quantas você acerta em um minuto?</p><button class="btn coral" id="bRel">Começar</button> <span class="foot" id="recorde"></span></div>
+    <div class="mode"><h3>Revisar erros</h3><p>Só as cartas que você já errou, até acertar todas.</p><button class="btn alt" id="bErr">Revisar</button> <span class="foot" id="nErr"></span></div>
+  </div>
+  <p class="foot">Conteúdo baseado nos itens 1, 2, 3 e 6 do edital nº 1/2026 e na bibliografia clássica da área, resumidos sem consulta on-line: na dúvida sobre autoria ou data, confira no seu material.</p>
+</div>
+
+<div class="band hide" id="play"></div>
+</main>
+
+<script>
+{
+const F=[
+{id:'mod',nome:'Modelos e funções da linguagem',cor:'#2340d6',
+ cola:['Lasswell: quem diz o quê, em que canal, a quem, com que efeito (modelo linear).','Shannon e Weaver: teoria matemática da informação; a novidade é o RUÍDO. O feedback vem depois, com a cibernética (Wiener).','Jakobson: cada função mira um elemento. Emotiva → emissor; conativa → receptor; referencial → contexto; fática → canal; metalinguística → código; poética → mensagem.','Pegadinha: fática é do CANAL. Quem é do receptor é a conativa (apelativa).'],
+ q:[
+ {t:'mc',p:'"Quem diz o quê, em que canal, a quem, com que efeito?" é o modelo de:',o:['Shannon e Weaver','Lasswell','Jakobson','McLuhan'],a:1,e:'Paradigma de Lasswell (1948), linear.'},
+ {t:'mc',p:'A grande contribuição de Shannon e Weaver ao esquema da comunicação foi o conceito de:',o:['Líder de opinião','Ruído','Agendamento','Aura'],a:1,e:'Teoria matemática da informação: o ruído interfere na transmissão.'},
+ {t:'mc',p:'Uma campanha diz: "Vacine-se hoje!". A função de linguagem predominante é a:',o:['Referencial','Fática','Conativa (apelativa)','Poética'],a:2,e:'Conativa: centrada no receptor, busca convencê-lo a agir.'},
+ {t:'vf',p:'A função fática é centrada no receptor da mensagem.',a:false,e:'Fática é centrada no CANAL ("alô, está me ouvindo?"). A centrada no receptor é a conativa.'},
+ {t:'mc',p:'Um vídeo do CREMERJ explicando como se faz um vídeo institucional usa predominantemente a função:',o:['Metalinguística','Emotiva','Referencial','Fática'],a:0,e:'Metalinguística: o código falando de si mesmo.'},
+ {t:'mc',p:'Uma notícia objetiva sobre a nova resolução do Conselho tem função predominantemente:',o:['Poética','Referencial','Conativa','Emotiva'],a:1,e:'Referencial (denotativa): centrada no assunto/contexto.'},
+ {t:'vf',p:'A função poética está centrada na própria mensagem, como em slogans com rima e jogos de palavras.',a:true,e:'Poética: atenção à forma da mensagem.'},
+ {t:'vf',p:'A noção de feedback (retroalimentação) foi incorporada aos modelos a partir da cibernética.',a:true,e:'Norbert Wiener: a comunicação vira circuito.'}]},
+{id:'efe',nome:'Teorias dos efeitos',cor:'#ff5a3c',
+ cola:['Linha do tempo: receptor PASSIVO → receptor ATIVO.','Hipodérmica (bala mágica): mídia atinge todos direto e igual. Lazarsfeld e Katz: efeitos limitados, fluxo em DUAS ETAPAS (líderes de opinião).','Usos e gratificações (Katz e Blumler): o que as pessoas fazem com a mídia. Agenda-setting (McCombs e Shaw): SOBRE O QUE pensar.','Espiral do silêncio: Noelle-Neumann. Gatekeeper: Lewin/White. Newsmaking: Tuchman (rotinas produtivas).'],
+ q:[
+ {t:'vf',p:'Segundo a hipótese do agenda-setting, a mídia determina o que o público pensa sobre os temas.',a:false,e:'A pegadinha nº 1: a mídia define SOBRE O QUE pensar, não O QUE pensar.'},
+ {t:'mc',p:'O agenda-setting foi formulado por:',o:['Adorno e Horkheimer','McCombs e Shaw','Katz e Blumler','Lazarsfeld e Merton'],a:1,e:'McCombs e Shaw (1972).'},
+ {t:'mc',p:'Servidores que se percebem em minoria deixam de opinar por medo do isolamento. Isso é:',o:['Teoria hipodérmica','Espiral do silêncio','Gatekeeping','Newsmaking'],a:1,e:'Elisabeth Noelle-Neumann.'},
+ {t:'mc',p:'"A mídia influencia líderes de opinião, que influenciam os demais." Trata-se de:',o:['Bala mágica','Fluxo em duas etapas (two-step flow)','Indústria cultural','Mediações'],a:1,e:'Lazarsfeld e Katz, teoria dos efeitos limitados. Não é a hipodérmica.'},
+ {t:'vf',p:'A teoria dos usos e gratificações considera o público ativo, que escolhe a mídia para satisfazer necessidades.',a:true,e:'Katz e Blumler: "o que as pessoas fazem com a mídia".'},
+ {t:'mc',p:'A ideia de que a notícia é construída pelas rotinas produtivas e critérios de noticiabilidade vem do:',o:['Newsmaking','Agenda-setting','Funcionalismo','Two-step flow'],a:0,e:'Newsmaking (Gaye Tuchman, Mauro Wolf).'},
+ {t:'mc',p:'O conceito de gatekeeper, aplicado ao jornalismo por David Manning White, foi criado por:',o:['Kurt Lewin','Marshall McLuhan','Stuart Hall','Pierre Lévy'],a:0,e:'Lewin criou; White aplicou à seleção de notícias (1950).'},
+ {t:'vf',p:'Na teoria hipodérmica, o receptor é visto como ativo e crítico.',a:false,e:'É o oposto: receptor passivo, atingido de forma direta e homogênea.'}]},
+{id:'cri',nome:'Escolas críticas e culturais',cor:'#7b3fe4',
+ cola:['Escola de Frankfurt (Adorno e Horkheimer): INDÚSTRIA CULTURAL, padronização, mercantilização, público passivo.','Estudos Culturais (Birmingham, Stuart Hall): recepção ativa; codificação/decodificação com leituras dominante, NEGOCIADA e de oposição.','Escola de Toronto (McLuhan): "o meio é a mensagem", aldeia global, extensões do homem, meios quentes e frios.','Martín-Barbero: dos meios às MEDIAÇÕES (cotidiano, cultura, família).'],
+ q:[
+ {t:'mc',p:'O conceito de indústria cultural pertence a:',o:['McLuhan','Stuart Hall','Adorno e Horkheimer','Henry Jenkins'],a:2,e:'Escola de Frankfurt, "Dialética do Esclarecimento".'},
+ {t:'mc',p:'"O meio é a mensagem" é de:',o:['Pierre Lévy','Marshall McLuhan','Manuel Castells','Henry Jenkins'],a:1,e:'McLuhan, Escola de Toronto.'},
+ {t:'mc',p:'Para Stuart Hall, o receptor que aceita parte do sentido proposto e adapta o resto faz uma leitura:',o:['Dominante','Negociada','De oposição','Hipodérmica'],a:1,e:'As três leituras: dominante, negociada e de oposição.'},
+ {t:'vf',p:'Para McLuhan, o rádio é um meio quente e o telefone, um meio frio.',a:true,e:'Quente: alta definição, pouca participação. Frio: baixa definição, o público completa.'},
+ {t:'mc',p:'"Dos meios às mediações" é a proposta de:',o:['Jesús Martín-Barbero','Umberto Eco','Edgar Morin','Guy Debord'],a:0,e:'Escola latino-americana: o sentido se forma no cotidiano.'},
+ {t:'vf',p:'Os Estudos Culturais, como a Escola de Frankfurt, veem o público como passivo.',a:false,e:'Estudos Culturais defendem a recepção ATIVA. Frankfurt é que vê o público passivo.'},
+ {t:'mc',p:'Aldeia global e meios como "extensões do homem" são ideias de:',o:['Habermas','McLuhan','Benjamin','Adorno'],a:1,e:'McLuhan.'}]},
+{id:'mas',nome:'Cultura de massa e meios no Brasil',cor:'#0f8f8a',
+ cola:['Benjamin: AURA (reprodutibilidade técnica). Eco: APOCALÍPTICOS E INTEGRADOS. Morin: cultura de massa e OLIMPIANOS.','Debord: sociedade do ESPETÁCULO. Baudrillard: SIMULACROS. Habermas: ESFERA PÚBLICA. Bourdieu: Sobre a televisão.','Cauda longa: Chris Anderson. Massificação = público anônimo; segmentação = nichos.','Brasil: rádio 1922; TV Tupi 1950 (Chateaubriand); Globo 1965. CF art. 223: rádio 10 anos, TV 15 anos; sistemas privado, público e estatal.'],
+ q:[
+ {t:'mc',p:'A perda da "aura" da obra de arte com a reprodução técnica é tese de:',o:['Walter Benjamin','Edgar Morin','Umberto Eco','Pierre Bourdieu'],a:0,e:'"A obra de arte na era de sua reprodutibilidade técnica".'},
+ {t:'mc',p:'"Apocalípticos e integrados" é obra de:',o:['Guy Debord','Umberto Eco','Jean Baudrillard','Habermas'],a:1,e:'Eco opõe quem condena e quem aceita sem crítica a cultura de massa.'},
+ {t:'mc',p:'"A sociedade do espetáculo" é de:',o:['Guy Debord','Edgar Morin','McLuhan','Castells'],a:0,e:'Relações sociais mediadas por imagens.'},
+ {t:'vf',p:'Edgar Morin chamou as celebridades da cultura de massa de "olimpianos".',a:true,e:'Em "Cultura de massas no século XX".'},
+ {t:'mc',p:'Pela Constituição, as concessões de TV têm prazo de:',o:['10 anos','15 anos','20 anos','5 anos'],a:1,e:'Rádio 10, TV 15 (art. 223). Pegadinha: trocar os dois.'},
+ {t:'vf',p:'A Constituição prevê a complementaridade dos sistemas privado, público e estatal de radiodifusão.',a:true,e:'Art. 223.'},
+ {t:'mc',p:'A primeira emissora de TV do Brasil foi:',o:['TV Globo, 1965','TV Tupi, 1950','TV Excelsior, 1960','TV Brasil, 2008'],a:1,e:'Assis Chateaubriand, 1950.'},
+ {t:'mc',p:'"Cauda longa" é conceito de:',o:['Chris Anderson','Clay Shirky','Eli Pariser','Pierre Lévy'],a:0,e:'No digital, a soma dos nichos rivaliza com os sucessos.'}]},
+{id:'pub',nome:'Comunicação pública',cor:'#c2185b',
+ cola:['Centro: o CIDADÃO e o interesse público, não o gestor.','Zémor: informar, ouvir, criar pertencimento, acompanhar mudanças. Duarte: o cidadão é o centro; diálogo e participação.','Elizabeth Brandão: 5 acepções (organizacional, científica, do Estado/governamental, política, sociedade civil).','CF art. 37 § 1º: publicidade educativa, informativa ou de orientação social, SEM promoção pessoal. LAI: transparência ativa e passiva (20 + 10 dias).'],
+ q:[
+ {t:'vf',p:'Comunicação pública é sinônimo de propaganda do governo e da imagem dos gestores.',a:false,e:'É centrada no cidadão e no interesse público. Promoção pessoal é vedada.'},
+ {t:'mc',p:'Segundo a CF, art. 37, § 1º, a publicidade de órgãos públicos deve ter caráter:',o:['Promocional e eleitoral','Educativo, informativo ou de orientação social','Exclusivamente comercial','Sigiloso'],a:1,e:'E não pode conter nomes, símbolos ou imagens de promoção pessoal.'},
+ {t:'mc',p:'As cinco acepções de comunicação pública no Brasil foram sistematizadas por:',o:['Elizabeth Brandão','Margarida Kunsch','Fábio França','Raquel Recuero'],a:0,e:'Organizacional, científica, do Estado/governamental, política e da sociedade civil.'},
+ {t:'mc',p:'O autor francês que define funções da comunicação pública como informar, ouvir e criar pertencimento é:',o:['Pierre Lévy','Pierre Zémor','Pierre Bourdieu','Guy Debord'],a:1,e:'Pierre Zémor.'},
+ {t:'vf',p:'Na Lei de Acesso à Informação, transparência ativa é quando o órgão divulga por iniciativa própria.',a:true,e:'Passiva: responde a pedidos (20 dias, prorrogáveis por 10).'},
+ {t:'mc',p:'Diferença entre comunicação pública e comunicação política:',o:['Não há diferença','Pública foca o interesse coletivo; política, a disputa de poder','Política é sempre estatal','Pública é sempre paga'],a:1,e:'Comunicação política envolve partidos, eleições, disputa de poder.'}]},
+{id:'org',nome:'Organizacional, assessoria e crise',cor:'#e08a00',
+ cola:['Kunsch, composto integrado: INSTITUCIONAL, MERCADOLÓGICA, INTERNA e ADMINISTRATIVA.','Fluxos (não é o composto!): descendente, ascendente, horizontal, transversal.','Fábio França: públicos essenciais, não essenciais e redes de interferência. On: fonte aparece; off: não aparece; embargo: só após data combinada.','Crise: rapidez, porta-voz único, transparência, empatia. NUNCA "nada a declarar".'],
+ q:[
+ {t:'mc',p:'Segundo Kunsch, o composto da comunicação integrada é formado pelas comunicações:',o:['Descendente, ascendente e horizontal','Institucional, mercadológica, interna e administrativa','Formal, informal e boato','Jornalística, publicitária e RP'],a:1,e:'Descendente/ascendente/horizontal são FLUXOS, a pegadinha clássica.'},
+ {t:'vf',p:'Em situação de crise, o "nada a declarar" é a estratégia mais segura.',a:false,e:'O silêncio agrava e abre espaço para outras versões.'},
+ {t:'mc',p:'A classificação de públicos em essenciais, não essenciais e redes de interferência é de:',o:['Fábio França','Jorge Duarte','Kunsch','Zémor'],a:0,e:'Conceituação lógica de públicos.'},
+ {t:'mc',p:'Informação passada a um jornalista sem que a fonte seja identificada é:',o:['On','Off','Embargo','Release'],a:1,e:'Embargo: publicar só a partir de data e hora combinadas.'},
+ {t:'vf',p:'Política de comunicação é o documento de diretrizes permanentes; o plano é o documento operacional.',a:true,e:'Política: o que e por quê. Plano: como, quando e quanto.'},
+ {t:'mc',p:'A primeira etapa de um plano de comunicação é:',o:['Orçamento','Pesquisa e diagnóstico','Avaliação','Cronograma'],a:1,e:'Diagnóstico → públicos → objetivos → estratégias → cronograma → orçamento → execução → avaliação.'},
+ {t:'mc',p:'House organ e intranet pertencem a qual modalidade do composto de Kunsch?',o:['Mercadológica','Interna','Administrativa','Institucional'],a:1,e:'Comunicação interna, voltada aos empregados.'},
+ {t:'vf',p:'Na crise, deve-se comunicar primeiro o público interno e manter um porta-voz único.',a:true,e:'Evita versões desencontradas.'}]},
+{id:'dig',nome:'Digital, marca e imagem',cor:'#00897b',
+ cola:['Identidade: no EMISSOR. Imagem: percepção do RECEPTOR num momento. Reputação: imagem ACUMULADA no tempo. Branding ≠ logotipo.','PESO: paga, conquistada (espontânea, NÃO paga), compartilhada, própria.','Lévy: cibercultura e inteligência coletiva. Jenkins: convergência (também CULTURAL). Castells: sociedade em rede. Pariser: filtro-bolha.','Mediação: usar a mídia como canal. Midiatização: a lógica da mídia molda a sociedade (Hjarvard, Muniz Sodré).'],
+ q:[
+ {t:'vf',p:'Imagem e identidade institucional são sinônimos.',a:false,e:'Identidade é do emissor; imagem é a percepção do receptor.'},
+ {t:'mc',p:'A avaliação consolidada que a sociedade faz da organização ao longo do tempo é a:',o:['Identidade','Imagem','Reputação','Logomarca'],a:2,e:'Reputação: acumulada, mais estável e difícil de recuperar.'},
+ {t:'vf',p:'Branding se resume à criação do logotipo e do manual de identidade visual.',a:false,e:'É a gestão estratégica de todos os pontos de contato da marca.'},
+ {t:'mc',p:'Uma matéria publicada pelo jornal a partir de um release do CREMERJ é mídia:',o:['Paga','Conquistada (espontânea)','Própria','Compartilhada'],a:1,e:'Earned media: não é paga.'},
+ {t:'mc',p:'"Inteligência coletiva" e "cibercultura" são conceitos de:',o:['Pierre Lévy','Manuel Castells','Eli Pariser','Lev Manovich'],a:0,e:'Castells: sociedade em rede. Pariser: filtro-bolha.'},
+ {t:'vf',p:'Para Henry Jenkins, a convergência é apenas tecnológica: vários meios num só aparelho.',a:false,e:'É também cultural (participação) e mercadológica.'},
+ {t:'mc',p:'Quando a lógica da mídia passa a moldar instituições e a vida social, fala-se em:',o:['Mediação','Midiatização','Massificação','Gatekeeping'],a:1,e:'Hjarvard, Muniz Sodré ("bios midiático").'},
+ {t:'mc',p:'Algoritmos que isolam o usuário no que ele já pensa: conceito de "filtro-bolha" de:',o:['Eli Pariser','Clay Shirky','Chris Anderson','Raquel Recuero'],a:0,e:'Relacionado à câmara de eco.'}]},
+{id:'nar',nome:'Narrativa e produção multimídia',cor:'#5d4037',
+ cola:['TRANSMÍDIA: cada plataforma acrescenta conteúdo novo (Jenkins). CROSSMEDIA: o mesmo conteúdo adaptado.','Branded content: conteúdo com valor próprio ligado à marca, não anúncio. Gamificação: mecânicas de jogo fora do jogo (pontos, medalhas, rankings), não é criar game.','Nichols, 6 modos: poético, expositivo (narração), observativo (mosca na parede), participativo, reflexivo, performático.','Gêneros TV (Aronchi de Souza): entretenimento, informação, educação, publicidade, outros. Rádio (Barbosa Filho): 7 gêneros.'],
+ q:[
+ {t:'vf',p:'Narrativa transmídia é publicar o mesmo vídeo, sem alterações, em todas as redes.',a:false,e:'Isso é distribuição/crossmedia. Na transmídia, cada plataforma expande a história.'},
+ {t:'mc',p:'O documentário em que a câmera observa sem interferir, sem narração nem entrevistas, é o modo:',o:['Expositivo','Observativo','Participativo','Reflexivo'],a:1,e:'"Mosca na parede". O expositivo é o da narração explicativa.'},
+ {t:'mc',p:'O vídeo institucional clássico, com locução em voz over argumentando, corresponde ao modo:',o:['Poético','Expositivo','Performático','Observativo'],a:1,e:'Expositivo ("voz de Deus").'},
+ {t:'vf',p:'Gamificação consiste exclusivamente em desenvolver jogos eletrônicos.',a:false,e:'É aplicar mecânicas de jogo em contextos que não são jogos. Jogo completo seria serious game.'},
+ {t:'mc',p:'As categorias entretenimento, informação, educação, publicidade e outros classificam gêneros de TV segundo:',o:['Aronchi de Souza','Barbosa Filho','Bill Nichols','Syd Field'],a:0,e:'"Gêneros e formatos na televisão brasileira".'},
+ {t:'vf',p:'Branded content é conteúdo com valor próprio de informação ou entretenimento associado à marca, e não um anúncio tradicional.',a:true,e:'Brand entertainment é a vertente de entretenimento.'},
+ {t:'mc',p:'Pensamento que gera muitas ideias e alternativas é o:',o:['Convergente','Divergente','Analítico','Linear'],a:1,e:'Guilford: divergente gera; convergente escolhe e refina.'},
+ {t:'mc',p:'Estrutura em 3 atos com pontos de virada (plot points) é associada a:',o:['Syd Field','Joseph Campbell','Bill Nichols','Henry Jenkins'],a:0,e:'Campbell/Vogler: jornada do herói.'}]}
+];
+
+const K='trilhaCom1';let S={stars:{},xp:0,err:[],rec:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),home=$('#home'),play=$('#play');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+function stats(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);$('#sStars').textContent=tot+'/24 estrelas';$('#sXp').textContent=S.xp+' XP';
+ $('#recorde').textContent=S.rec?'Recorde: '+S.rec:'';$('#nErr').textContent=S.err.length?S.err.length+' cartas para revisar':'Nenhum erro ainda';}
+
+const CUR=['Modelos e Jakobson','Teorias dos efeitos','Frankfurt e cia.','Cultura de massa','Com. pública','Organizacional','Digital e marca','Narrativa'];
+function drawBoard(){
+ const pts=[[90,290],[230,170],[370,280],[500,150],[630,270],[760,140],[870,250],[915,110]];
+ let d='M'+pts.map(p=>p.join(',')).join(' L');
+ let h=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".22"/></filter></defs>
+ <path d="${d}" fill="none" stroke="var(--line)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="${d}" fill="none" stroke="var(--card)" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ F.forEach((f,i)=>{const [x,y]=pts[i],st=S.stars[f.id]||0;
+  const lab=CUR[i], ly=y>200?y+70:y-80;
+  h+=`<g class="casa" tabindex="0" role="button" data-i="${i}" aria-label="Casa ${i+1}: ${esc(f.nome)}, ${st} estrelas">
+  <circle class="base" cx="${x}" cy="${y}" r="44" fill="${f.cor}" stroke="var(--card)" stroke-width="5" filter="url(#sh)"/>
+  <circle cx="${x-12}" cy="${y-14}" r="12" fill="#fff" opacity=".25"/>
+  <text x="${x}" y="${y+12}" text-anchor="middle" font-size="34" font-weight="800" fill="#fff">${i+1}</text>
+  <text x="${x}" y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${esc(lab)}</text>
+  <text x="${x}" y="${ly+22}" text-anchor="middle" font-size="18" fill="#f5b300">${'★'.repeat(st)}<tspan fill="var(--line)">${'★'.repeat(3-st)}</tspan></text></g>`;});
+ $('#trilha').innerHTML=h;
+ document.querySelectorAll('.casa').forEach(g=>{const go=()=>cola(+g.dataset.i);g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+
+function show(v){home.classList.toggle('hide',v);play.classList.toggle('hide',!v);window.scrollTo(0,0)}
+function back(){show(false);drawBoard();stats()}
+
+function cola(i){const f=F[i];show(true);
+ play.innerHTML=`<div class="cola"><span class="tag">Casa ${i+1} de 8 · Cola rápida</span><h2>${esc(f.nome)}</h2>
+ <ul>${f.cola.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ <div class="next"><button class="btn alt" id="bv">Voltar ao tabuleiro</button><button class="btn" id="bg">Já li, quero jogar</button></div></div>`;
+ $('#bv').onclick=back;$('#bg').onclick=()=>run({nome:f.nome,cards:shuf(f.q.map(q=>({...q,f:f.id,fn:f.nome}))),lives:3,fid:f.id});
+}
+
+function run(g){g.k=0;g.ok=0;g.miss=0;card(g)}
+function card(g){
+ if(g.lives<=0)return fim(g,false);
+ if(g.k>=g.cards.length)return fim(g,true);
+ const q=g.cards[g.k],pct=g.k/g.cards.length*100;
+ const opts=q.t==='vf'?`<div class="vf"><button class="opt" data-v="1">Verdadeiro</button><button class="opt" data-v="0">Falso</button></div>`
+  :`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-v="${j}">${'ABCD'[j]}) ${esc(o)}</button>`).join('')}</div>`;
+ play.innerHTML=`<div class="hud"><span class="nome">${esc(g.nome)}</span>${g.timer?`<span class="timer" id="tm">${g.left}s</span>`:`<span class="hearts" aria-label="${g.lives} vidas">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span>`}</div>
+ ${g.timer?'':`<div class="bar"><i style="width:${pct}%"></i></div>`}
+ <div class="cardq"><span class="tag">${esc(q.fn)} · carta ${g.k+1}/${g.timer?'∞':g.cards.length}</span><p class="perg">${esc(q.p)}</p>${opts}<div id="fb"></div></div>
+ <div class="next"><button class="btn alt" id="bs">Sair</button></div>`;
+ $('#bs').onclick=()=>{clearInterval(g.iv);back()};
+ play.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(g,q,b));
+}
+function answer(g,q,b){
+ const v=+b.dataset.v,right=q.t==='vf'?(v===1)===q.a:v===q.a;
+ play.querySelectorAll('.opt').forEach(x=>{x.disabled=true;const xv=+x.dataset.v;const isR=q.t==='vf'?(xv===1)===q.a:xv===q.a;if(isR)x.classList.add('ok')});
+ const key=q.f+'|'+q.p;
+ if(right){g.ok++;S.xp+=10;S.err=S.err.filter(e=>e!==key)}else{b.classList.add('bad');g.miss++;if(!g.timer)g.lives--;if(!S.err.includes(key))S.err.push(key)}
+ save();
+ if(g.timer){g.k++;setTimeout(()=>card(g),right?250:900);return}
+ $('#fb').innerHTML=`<div class="exp"><b>${right?'Acertou! +10 XP':'Errou.'}</b>${esc(q.e)}</div><div class="next"><button class="btn" id="bn">${g.lives<=0?'Ver resultado':'Próxima carta'}</button></div>`;
+ const bn=$('#bn');bn.focus();bn.onclick=()=>{g.k++;card(g)};
+}
+function fim(g,venceu){
+ let st=0,txt='';
+ if(g.fid){const tot=g.cards.length;if(venceu){st=g.miss===0?3:g.miss===1?2:1;S.stars[g.fid]=Math.max(S.stars[g.fid]||0,st);S.xp+=st*10;txt=`Você acertou ${g.ok} de ${tot}.`}else txt='Acabaram as vidas. Releia a cola e tente de novo.'}
+ else if(g.timer){if(g.ok>S.rec)S.rec=g.ok;txt=`${g.ok} acertos e ${g.miss} erros em 60 segundos. Recorde: ${S.rec}.`}
+ else txt=`Revisão concluída: ${g.ok} acertos.`;
+ save();
+ play.innerHTML=`<div class="cardq fim"><span class="tag">${esc(g.nome)}</span><div class="big">${g.timer?g.ok:venceu?'Casa vencida!':'Fim de jogo'}</div>
+ ${g.fid&&venceu?`<div class="star">${'★'.repeat(st)}<span style="opacity:.2">${'★'.repeat(3-st)}</span></div>`:''}<p>${esc(txt)}</p>
+ <div class="next" style="justify-content:center"><button class="btn alt" id="bv">Tabuleiro</button><button class="btn" id="br">Jogar de novo</button></div></div>`;
+ $('#bv').onclick=back;$('#br').onclick=()=>{if(g.fid)cola(F.findIndex(f=>f.id===g.fid));else if(g.timer)relampago();else revisar()};
+}
+function relampago(){
+ const all=shuf(F.flatMap(f=>f.q.filter(q=>q.t==='vf').map(q=>({...q,f:f.id,fn:f.nome}))));
+ const g={nome:'Relâmpago 60s',cards:all.concat(shuf(all)),lives:99,timer:true,left:60};show(true);run(g);
+ g.iv=setInterval(()=>{g.left--;const t=$('#tm');if(t)t.textContent=g.left+'s';if(g.left<=0){clearInterval(g.iv);fim(g,true)}},1000);
+}
+function revisar(){
+ const cards=F.flatMap(f=>f.q.map(q=>({...q,f:f.id,fn:f.nome}))).filter(q=>S.err.includes(q.f+'|'+q.p));
+ if(!cards.length){$('#nErr').textContent='Nada para revisar. Jogue uma casa primeiro!';return}
+ show(true);run({nome:'Revisão de erros',cards:shuf(cards),lives:99});
+}
+$('#bRel').onclick=relampago;$('#bErr').onclick=revisar;
+$('#bNext').onclick=()=>{const i=F.findIndex(f=>(S.stars[f.id]||0)<3);cola(i<0?0:i)};
+drawBoard();stats();
+}
+</script></body></html>

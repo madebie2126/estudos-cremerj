@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichário de Macetes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rotina diária de estudo, calma e direta, como um fichário de mesa
+   IDEA: fichas pautadas de papel sobre uma mesa azul (repetição espaçada tipo Anki)
+   PICTURE: a ficha do dia, grande, com frente e verso que vira
+   COLOUR and TYPE: azul cobalto da Trilha, papel branco pautado, coral de acento; Rubik
+   LAYOUT: faixa com contagem regressiva e meta do dia; ficha central; botões de nota; estatísticas abaixo */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1233);--card:light-dark(#fff,#151d4a);--ink:light-dark(#0d1440,#eef1ff);--mute:light-dark(#4a5288,#a9b2e6);--blue:#2340d6;--blue2:light-dark(#dfe5ff,#22307a);--coral:#ff5a3c;--line:light-dark(#cdd4fb,#2d3a86);--rule:light-dark(#e3e8ff,#1f2a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:900px;margin:0 auto}
+header{background:var(--blue);color:#fff}
+header .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:20px}
+h1{font-size:clamp(28px,4.6vw,42px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:4px 0 0;opacity:.9}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.15);border-radius:999px;padding:6px 14px;font-weight:500;white-space:nowrap}
+.chip b{font-weight:800}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-weight:500}
+.cnt{display:flex;gap:14px}.cnt span{white-space:nowrap}.cnt .n{color:var(--blue);font-weight:800}.cnt .r{color:var(--coral);font-weight:800}
+.bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.ficha{background:var(--card);border-radius:18px;box-shadow:0 14px 34px rgba(20,30,90,.16);min-height:340px;padding:28px clamp(18px,4vw,40px) 24px;position:relative;
+ background-image:linear-gradient(var(--card) 54px,transparent 54px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);border-left:6px solid var(--coral)}
+.tema{display:inline-block;background:var(--blue2);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500}
+.frente{font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.3;margin:22px 0 0;text-wrap:balance}
+.verso{border-top:2px dashed var(--line);margin-top:20px;padding-top:16px;font-size:clamp(17px,2.2vw,19px);line-height:1.5}
+.ctrl{margin-top:16px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 16px;font-weight:700}
+button:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.show{width:100%;background:var(--blue);color:#fff;font-size:18px}
+.notas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.notas button{display:flex;flex-direction:column;align-items:center;line-height:1.2;color:#fff}
+.notas small{font-weight:500;opacity:.9;font-size:13px;margin-top:3px}
+.n1{background:#d7263d}.n2{background:#e08a00}.n3{background:#12a36b}.n4{background:var(--blue)}
+.kbd{color:var(--mute);font-size:13px;text-align:center;margin-top:8px}
+.done{text-align:center;padding:40px 20px}.done .big{font-size:clamp(36px,7vw,56px);font-weight:800;color:var(--coral);line-height:1.05}
+.panel{background:var(--card);border-radius:18px;padding:18px 20px;margin-top:18px;border:2px solid var(--line)}
+.panel h2{font-size:20px;margin:0 0 10px}
+.dias{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.dia{aspect-ratio:1;border-radius:5px;background:var(--blue2);display:flex;align-items:end;justify-content:center;font-size:10px;color:var(--mute);padding-bottom:1px}
+.dia.l1{background:#ffb3a3}.dia.l2{background:#ff8a70}.dia.l3{background:var(--coral);color:#fff}.dia.hoje{outline:2px solid var(--blue)}
+.temas{display:grid;gap:8px}
+.trow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.tb{height:10px;border-radius:99px;background:var(--blue2);overflow:hidden;display:flex}.tb i{display:block;height:100%}
+.tb .m{background:var(--blue)}.tb .a{background:#8fa2ff}
+.trow span:last-child{text-align:right;color:var(--mute);white-space:nowrap}
+.cfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.alt{background:var(--blue2);color:var(--ink)}
+.foot{color:var(--mute);font-size:13px;margin-top:14px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+@media(max-width:520px){.notas{grid-template-columns:repeat(2,minmax(0,1fr))}.trow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:no-preference){.ficha{animation:in .22s ease}@keyframes in{from{transform:translateY(10px) rotate(-.6deg);opacity:0}}}
+</style></head><body>
+<header><div class="band">
+ <div><h1>Fichário de Macetes</h1><p class="sub">Revisão espaçada diária para o CREMERJ 2026 (prova em 13/12) · 107 fichas</p></div>
+ <div class="chips"><span class="chip" id="cProva"></span><span class="chip" id="cStreak"></span></div>
+</div></header>
+<main class="band">
+ <div class="meta"><div class="cnt"><span>Novas: <b class="n" id="kNew">0</b></span><span>Revisões: <b class="r" id="kRev">0</b></span></div><span id="kToday"></span></div>
+ <div class="bar"><i id="bar" style="width:0"></i></div>
+ <div id="stage"><div class="ficha"><p class="frente">Carregando seu fichário…</p></div></div>
+ <div class="panel"><h2>Últimos 28 dias</h2><div class="dias" id="dias"></div>
+  <div class="legend"><span><i style="background:var(--blue2)"></i>nada</span><span><i style="background:#ffb3a3"></i>1–9 fichas</span><span><i style="background:#ff8a70"></i>10–24</span><span><i style="background:var(--coral)"></i>25+</span></div></div>
+ <div class="panel"><h2>Progresso por tema</h2><div class="temas" id="temas"></div>
+  <div class="legend"><span><i style="background:var(--blue)"></i>dominada (intervalo 7+ dias)</span><span><i style="background:#8fa2ff"></i>em aprendizado</span></div></div>
+ <div class="panel"><h2>Ajustes</h2><div class="cfg">
+  <label for="nNew">Fichas novas por dia</label><select id="nNew"><option>8</option><option>12</option><option>15</option><option>20</option><option>30</option><option value="999">Todas</option></select>
+  <button class="alt" id="bExtra">Estudar +10 novas hoje</button><button class="alt" id="bReset">Zerar progresso</button></div>
+  <div id="confirm"></div>
+  <p class="foot" id="sync">Salvando no navegador.</p></div>
+ <p class="foot">Como funciona: responda de cabeça, vire a ficha e diga com honestidade como foi. "Errei" volta ainda hoje; "Bom" e "Fácil" espaçam a ficha por dias. Faça todo dia até zerar a fila. Atalhos: espaço vira, 1–4 dão a nota.</p>
+ <p class="foot">Lei 3.268, Decreto 44.045, Código de Ética e Lei 9.610 foram resumidos sem o texto oficial em mãos: confira os artigos.</p>
+</main>
+<script>
+{
+const C=[
+['Lei 3.268','Quais as 5 penas da Lei 3.268, em ordem?','Advertência confidencial → censura confidencial → censura pública → suspensão até 30 dias → cassação (ad referendum do CFM). Não existe multa.'],
+['Lei 3.268','Prazo e destino do recurso contra pena aplicada pelo CRM?','30 dias, contados da ciência, ao CFM.'],
+['Lei 3.268','Qual a natureza jurídica do CFM e dos CRMs?','Juntos formam UMA autarquia; cada um tem personalidade jurídica de direito público e autonomia administrativa e financeira.'],
+['Lei 3.268','O que o médico precisa para exercer legalmente?','Diploma registrado no MEC + inscrição no CRM do local da atividade.'],
+['Lei 3.268','Composição do CFM (Lei 11.000/2004)?','28 conselheiros: 1 por estado, 1 do DF e 1 indicado pela AMB. Mandato honorífico de 5 anos.'],
+['Lei 3.268','Quem homologa o Regimento Interno de um CRM?','O CFM, por parecer (Lei 3.268, art. 5º; Res. CFM 2.417, art. 9º).'],
+['Ética Médica','Art. 75: pode mostrar paciente reconhecível em vídeo se ele assinou autorização?','NÃO. É vedado mesmo com autorização do paciente.'],
+['Ética Médica','Quando o sigilo médico pode ser quebrado?','Motivo justo, dever legal ou consentimento POR ESCRITO do paciente.'],
+['Ética Médica','O sigilo acaba com a morte do paciente ou se o fato já é público?','Não. Permanece nos dois casos.'],
+['Ética Médica','Qual o único caráter permitido ao médico na mídia?','Exclusivamente de esclarecimento e educação da sociedade.'],
+['Ética Médica','Cite as 4 proibições de mídia do Código de Ética.','Prescrever ou consultar pela mídia; sensacionalismo e autopromoção; divulgar tratamento sem reconhecimento científico; anunciar empresa comercial.'],
+['Ética Médica','O que o anúncio do médico precisa conter?','Nome, número do CRM com o estado e RQE se anunciar especialidade.'],
+['Ética Médica','Estrutura do Código de Ética Médica de 2018?','Preâmbulo, 26 princípios fundamentais, 11 normas diceológicas (direitos), normas deontológicas (vedações) e 4 disposições gerais.'],
+['Regimento','Composição do Corpo de Conselheiros do CREMERJ?','20 titulares + 20 suplentes. A AMB-RJ indica 1 efetivo e seu suplente.'],
+['Regimento','Quórum e regra de decisão da Plenária?','Instalação com 11; decide por maioria dos presentes; empate = voto de qualidade do Presidente (exceto eleições).'],
+['Regimento','Presidente e Vice podem se reeleger para o mandato seguinte?','Não, no mesmo cargo.'],
+['Regimento','Quem compõe a Diretoria do CREMERJ?','Presidente, Vice, Secretário-Geral, 1º e 2º Secretários, Tesoureiro, 1º Tesoureiro e Corregedor.'],
+['Regimento','Antecedência da convocação para plenária?','72 horas, por escrito.'],
+['Res. 330','SINVE: o que é e quais as regras?','Investigação preparatória: aceita denúncia anônima, sem defesa nem publicidade, 60 + 60 dias.'],
+['Res. 330','Sindicância: comissão, prazo e pena máxima?','2 empregados efetivos; 30 + 30 dias; no máximo suspensão de 30 dias.'],
+['Res. 330','PAD: comissão, prazo e quando é obrigatório?','3 empregados efetivos; 60 + 60 dias; obrigatório para suspensão acima de 30 dias ou demissão.'],
+['Res. 330','Suspensão máxima do empregado do CREMERJ?','90 dias (pode virar multa de 50% por dia, com o empregado trabalhando).'],
+['Res. 330','Prazo da defesa escrita?','10 dias; 20 dias (comum) se houver 2 ou mais acusados.'],
+['Res. 330','Quem instaura e aplica a pena? Quem julga?','Instaura e aplica: Presidente. Julga: conselheiro-diretor da área do acusado.'],
+['Res. 2.417','Fluxo e sistema da Res. CFM 2.417/2024?','Consulta → processo-consulta → parecer, tramitando no PAe e no SEI-Medicina.'],
+['Res. 2.417','Requisitos para a consulta ser respondida?','Justificativa, nome completo, CRM (se médico), CPF, endereço e instituição (se por e-mail) e documentos.'],
+['Res. 2.417','Parecer aprovado pode ser revogado?','Não. Só pode ser atualizado.'],
+['Res. 2.417','E a consulta sobre caso concreto de infração ética?','Não é respondida: vai para a Corregedoria.'],
+['Res. 2.417','Prazo do relator do processo-consulta?','60 dias + 30 de prorrogação.'],
+['Res. 2.417','Regras do pedido de vista?','Até o fim dos debates, uma única vez, apresentado em 30 dias ou na plenária seguinte.'],
+['Res. 295 + 359','Onde a resolução do CREMERJ é publicada após a Res. 359/2024?','Portal Médico + Diário Oficial da UNIÃO (não mais do Estado).'],
+['Res. 295 + 359','Quem pode propor resolução no CREMERJ?','Qualquer conselheiro, efetivo ou suplente.'],
+['Res. 295 + 359','Grupo de trabalho ou comissão é criado por resolução?','Não. Atos internos não viram resolução.'],
+['Res. 295 + 359','O parecer da AJUR vincula o relator?','Não.'],
+['Res. 295 + 359','Quem assina a resolução aprovada?','Presidente + 1º Secretário.'],
+['Lei 9.610','Direitos morais x patrimoniais?','Morais (nome, integridade): inalienáveis e irrenunciáveis. Patrimoniais: podem ser cedidos, por escrito.'],
+['Lei 9.610','Quem são os coautores da obra audiovisual?','O autor do argumento (literário, musical ou lítero-musical) e o diretor.'],
+['Lei 9.610','Prazo de proteção da obra audiovisual?','70 anos, contados de 1º de janeiro do ano seguinte à divulgação.'],
+['Lei 9.610','Órgão público sem fins lucrativos pode usar música sem autorização?','Não. Precisa de autorização prévia e expressa. Dar crédito não basta.'],
+['Lei 9.610','Quais usos são livres?','Citação com crédito, paródia e paráfrase, obras fixas em logradouro público.'],
+['Imagem','Base constitucional da proteção da imagem?','CF, art. 5º, X (inviolável, com indenização) e XXVIII, a (imagem e voz).'],
+['Imagem','O que diz a Súmula 403 do STJ?','Uso comercial de imagem sem autorização gera indenização sem precisar provar prejuízo.'],
+['Imagem','Direitos da personalidade (CC, art. 11) são…','Intransmissíveis e irrenunciáveis.'],
+['Imagem','Como a LGPD classifica dados de saúde?','Dados pessoais sensíveis.'],
+['Técnica','Onde cortam o plano americano, o médio e o primeiro plano?','Americano: joelhos. Médio: cintura. Primeiro plano: busto.'],
+['Técnica','Plongée x contra-plongée?','Plongée: câmera de cima, diminui. Contra-plongée: de baixo, engrandece.'],
+['Técnica','Temperatura de cor da luz do dia e do tungstênio?','Cerca de 5.600 K (fria, azulada) e 3.200 K (quente). Kelvin alto = mais azul.'],
+['Técnica','Regra do obturador e ajuste para a rede elétrica do Brasil?','Obturador = 1/(2 × fps). Rede de 60 Hz → 1/60.'],
+['Técnica','Corte em J x corte em L?','J: o áudio do plano seguinte entra antes da imagem. L: o áudio do anterior continua depois do corte.'],
+['Técnica','Ordem das etapas do roteiro?','Storyline → sinopse → argumento → roteiro.'],
+['Técnica','AM x FM?','AM: mais alcance e mais ruído. FM: mais fidelidade.'],
+['Técnica','Padrão da TV digital brasileira?','ISDB-Tb, compressão H.264, interatividade Ginga e recepção móvel one-seg.'],
+['Técnica','O que é transmissão em pool?','Um único sinal gerado e compartilhado com vários veículos.'],
+['Técnica','Contêiner x codec?','MP4 e MOV são contêineres; H.264 e H.265 são codecs. O H.265 usa cerca de metade do bitrate.'],
+['Técnica','Regra dos 180°?','Não cruzar o eixo de ação; senão os personagens trocam de lado na tela.'],
+['Técnica','Esquema de três pontos de luz?','Principal (key), preenchimento (fill) e contraluz (back).'],
+['Comunicação','Agenda-setting?','A mídia define sobre o que pensar, não o que pensar.'],
+['Comunicação','Espiral do silêncio?','Quem se acha em minoria se cala (Noelle-Neumann).'],
+['Comunicação','Indústria cultural?','Adorno e Horkheimer, Escola de Frankfurt.'],
+['Comunicação','Composto da comunicação integrada (Kunsch)?','Institucional, mercadológica, interna e administrativa.'],
+['Teorias','Modelo de Lasswell?','Quem diz o quê, em que canal, a quem, com que efeito. Modelo linear.'],
+['Teorias','Grande novidade do modelo de Shannon e Weaver?','O ruído, que interfere entre transmissor e receptor (teoria matemática da informação).'],
+['Teorias','Funções de Jakobson: emotiva, conativa e referencial miram o quê?','Emotiva: emissor. Conativa (apelativa): receptor. Referencial: contexto/assunto.'],
+['Teorias','Funções de Jakobson: fática, metalinguística e poética miram o quê?','Fática: canal. Metalinguística: código. Poética: a própria mensagem.'],
+['Teorias','Teoria hipodérmica (bala mágica)?','A mídia atinge todos de forma direta e igual; receptor passivo.'],
+['Teorias','Fluxo em duas etapas (two-step flow): autores e ideia?','Lazarsfeld e Katz: a mídia influencia líderes de opinião, que influenciam os demais (efeitos limitados).'],
+['Teorias','Usos e gratificações: autores e ideia?','Katz e Blumler: o público é ativo e escolhe a mídia para satisfazer necessidades.'],
+['Teorias','Estudos Culturais e Stuart Hall?','Recepção ativa; codificação/decodificação com leituras dominante, negociada e de oposição.'],
+['Teorias','McLuhan: 4 ideias-chave?','"O meio é a mensagem", aldeia global, meios como extensões do homem, meios quentes e frios.'],
+['Teorias','Meio quente x meio frio (McLuhan)?','Quente: alta definição, pouca participação (rádio, cinema). Frio: baixa definição, público completa (TV da época, telefone).'],
+['Teorias','Gatekeeper e newsmaking?','Gatekeeper: quem decide o que vira notícia (Lewin; White). Newsmaking: notícia construída por rotinas produtivas (Tuchman).'],
+['Teorias','Jesús Martín-Barbero?','"Dos meios às mediações": o sentido se forma no cotidiano, na cultura e na família.'],
+['Cultura de massa','Walter Benjamin?','Reprodutibilidade técnica: a obra perde a "aura", mas o acesso se democratiza.'],
+['Cultura de massa','Umberto Eco?','Apocalípticos (condenam a cultura de massa) x integrados (aceitam sem crítica).'],
+['Cultura de massa','Edgar Morin, Guy Debord e Baudrillard?','Morin: cultura de massa e "olimpianos". Debord: sociedade do espetáculo. Baudrillard: simulacros e hiper-realidade.'],
+['Cultura de massa','Habermas e Bourdieu?','Habermas: esfera pública. Bourdieu: Sobre a televisão (urgência, "fast thinkers").'],
+['Cultura de massa','Massificação x segmentação e cauda longa?','Massa: mensagem única, público anônimo. Segmentação: nichos. Cauda longa (Anderson): soma dos nichos rivaliza com os sucessos.'],
+['Cultura de massa','Marcos do rádio e da TV no Brasil?','Rádio 1922 (Roquette-Pinto, 1923). TV Tupi 1950 (Chateaubriand). Globo 1965. Cor 1972. TV digital 2007.'],
+['Cultura de massa','Constituição: prazos de concessão e princípio dos sistemas?','Rádio 10 anos, TV 15 anos (art. 223); complementaridade dos sistemas privado, público e estatal.'],
+['Com. pública','O que é comunicação pública?','Comunicação centrada no cidadão e no interesse público, não na imagem do gestor.'],
+['Com. pública','Funções da comunicação pública (Zémor)?','Informar, ouvir as demandas, contribuir para o pertencimento e acompanhar as mudanças sociais.'],
+['Com. pública','As 5 acepções de comunicação pública (Elizabeth Brandão)?','Organizacional, científica, do Estado/governamental, política e da sociedade civil organizada.'],
+['Com. pública','CF, art. 37, § 1º?','Publicidade de órgão público: educativa, informativa ou de orientação social, sem promoção pessoal.'],
+['Com. pública','Transparência ativa x passiva (LAI)?','Ativa: o órgão divulga por iniciativa própria. Passiva: responde a pedidos (20 dias + 10).'],
+['Organizacional','Fluxos da comunicação interna (não confundir com o composto)?','Descendente, ascendente, horizontal e transversal.'],
+['Organizacional','Públicos segundo Fábio França?','Essenciais, não essenciais e de redes de interferência.'],
+['Organizacional','Etapas do plano de comunicação?','Diagnóstico, públicos, objetivos, estratégias e ações, cronograma, orçamento, execução e avaliação.'],
+['Organizacional','On, off e embargo?','On: fonte identificada. Off: fonte não identificada. Embargo: publicar só a partir de data e hora combinadas.'],
+['Organizacional','Regras de ouro na crise?','Rapidez, porta-voz único, transparência, empatia, monitoramento; nunca "nada a declarar".'],
+['Digital','Modelo PESO?','Paid (paga), Earned (conquistada/espontânea), Shared (compartilhada), Owned (própria).'],
+['Digital','Lévy, Jenkins e Castells?','Lévy: cibercultura e inteligência coletiva. Jenkins: convergência e transmídia. Castells: sociedade em rede.'],
+['Digital','Filtro-bolha?','Eli Pariser: algoritmos isolam o usuário no que ele já pensa.'],
+['Digital','Mediação x midiatização?','Mediação: comunicar por meio de um veículo. Midiatização: a lógica da mídia molda a sociedade (Hjarvard, Muniz Sodré).'],
+['Digital','Convergência para Jenkins é só tecnológica?','Não. É também cultural (participação do público) e mercadológica.'],
+['Digital','Clipping eletrônico x digital?','Eletrônico: rádio e TV. Digital: sites, portais e redes sociais.'],
+['Digital','Simpósio x mesa-redonda?','Simpósio: especialistas expõem sem debater entre si. Mesa-redonda: debatem sob moderador.'],
+['Marca e imagem','Identidade x imagem x reputação?','Identidade: no emissor. Imagem: percepção do receptor num momento. Reputação: imagem acumulada no tempo.'],
+['Marca e imagem','O que é branding?','Gestão estratégica de todos os pontos de contato da marca (não é só logotipo).'],
+['Marca e imagem','Brand equity (Aaker)?','Lembrança de marca, qualidade percebida, associações e lealdade.'],
+['Narrativa','Transmídia x crossmedia?','Transmídia: cada plataforma acrescenta conteúdo novo. Crossmedia: o mesmo conteúdo adaptado em várias mídias.'],
+['Narrativa','Branded content e gamificação?','Branded: conteúdo com valor próprio ligado à marca. Gamificação: mecânicas de jogo (pontos, medalhas, rankings) fora do jogo.'],
+['Narrativa','Os 6 modos de documentário (Bill Nichols)?','Poético, expositivo, observativo, participativo, reflexivo e performático.'],
+['Narrativa','Documentário expositivo x observativo?','Expositivo: narração explicativa ("voz de Deus"). Observativo: "mosca na parede", sem narração.'],
+['Narrativa','Gêneros de TV (Aronchi de Souza)?','Entretenimento, informação, educação, publicidade e outros.'],
+['Narrativa','Gêneros radiofônicos (Barbosa Filho)?','Jornalístico, educativo-cultural, entretenimento, publicitário, propagandístico, de serviço e especial.'],
+['Narrativa','Pensamento divergente x convergente?','Divergente: gera muitas ideias. Convergente: escolhe e refina a melhor (Guilford).'],
+['Narrativa','Estrutura de 3 atos (Syd Field)?','Apresentação, confrontação e resolução, com pontos de virada (plot points).']
+].map((c,i)=>({id:'c'+i,tema:c[0],f:c[1],v:c[2]}));
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)};
+const fmtD=n=>{const d=new Date(n*864e5);return d.getUTCDate()};
+let S={cards:{},log:{},newPerDay:15,extra:{}};
+let queue=[],sessDone=0,sessTotal=0,cur=null,shown=false,dbRef=null,saving=false,pend=false;
+const LK='fichario1';
+
+function load(){try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)S=Object.assign(S,v)}catch(e){}}
+async function persist(){
+ try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+ if(!dbRef)return; if(saving){pend=true;return}
+ saving=true;try{await dbRef.set(JSON.parse(JSON.stringify(S)));$('#sync').textContent='Progresso salvo na sua conta: abra o link em qualquer aparelho.'}catch(e){$('#sync').textContent='Não consegui salvar na conta; o progresso fica neste navegador.'}
+ saving=false;if(pend){pend=false;persist()}
+}
+async function connect(){
+ try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
+  const id=await user.id();if(!id)return;dbRef=db.collection('data/users/'+id).doc('fichario');
+  const t=setTimeout(()=>{},10000);const snap=await dbRef.get();clearTimeout(t);
+  const remote=snap&&(snap.data?snap.data():snap);
+  if(remote&&remote.cards){const rc=Object.keys(remote.cards).length,lc=Object.keys(S.cards).length;if(rc>=lc){S=Object.assign(S,remote);build();render()}}
+  $('#sync').textContent='Progresso salvo na sua conta: abra o link em qualquer aparelho.';persist();
+ }catch(e){}
+}
+
+function build(){
+ const t=today();queue=[];
+ const due=C.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=t);
+ const learnedToday=C.filter(c=>S.cards[c.id]&&S.cards[c.id].intro===t).length;
+ const limit=+S.newPerDay+(S.extra[t]||0);
+ const fresh=C.filter(c=>!S.cards[c.id]).slice(0,Math.max(0,limit-learnedToday));
+ queue=[...due.sort(()=>Math.random()-.5),...fresh];
+ sessDone=0;sessTotal=queue.length;
+}
+function ivlLabel(d){return d<1?'hoje':d===1?'1 dia':d<30?d+' dias':Math.round(d/30)+' mês'}
+function preview(c){
+ const s=S.cards[c.id];
+ if(!s)return[0,1,2,4];
+ const ef=s.ef,iv=Math.max(1,s.ivl);
+ return[0,Math.max(1,Math.round(iv*1.2)),Math.max(2,Math.round(iv*ef)),Math.max(4,Math.round(iv*ef*1.3))];
+}
+function grade(g){
+ const t=today(),c=cur;let s=S.cards[c.id];
+ if(!s)s=S.cards[c.id]={ef:2.5,ivl:0,reps:0,lapses:0,intro:t,due:t};
+ const p=preview(c);
+ if(g===1){s.lapses++;s.reps=0;s.ef=Math.max(1.3,s.ef-.2);s.ivl=0;s.due=t;queue.splice(Math.min(3,queue.length),0,c)}
+ else{if(g===2)s.ef=Math.max(1.3,s.ef-.15);if(g===4)s.ef+=.15;s.reps++;s.ivl=p[g-1];s.due=t+s.ivl;sessDone++}
+ S.log[t]=(S.log[t]||0)+1;persist();next();
+}
+function next(){cur=queue.shift()||null;shown=false;render()}
+function streak(){let t=today(),n=0;if(!S.log[t])t--;while(S.log[t]){n++;t--}return n}
+
+function render(){
+ const t=today(),left=Math.max(0,Math.ceil((Date.UTC(2026,11,13)/864e5)-t));
+ $('#cProva').innerHTML=left>0?`<b>${left}</b> dias para a prova`:left===0?'<b>Prova hoje!</b>':'Prova realizada';
+ const st=streak();$('#cStreak').innerHTML=`<b>${st}</b> ${st===1?'dia seguido':'dias seguidos'}`;
+ const all=[cur,...queue].filter(Boolean);
+ $('#kNew').textContent=all.filter(c=>!S.cards[c.id]).length;$('#kRev').textContent=all.filter(c=>S.cards[c.id]).length;
+ $('#kToday').textContent=`${S.log[t]||0} respostas hoje`;
+ $('#bar').style.width=(sessTotal?sessDone/sessTotal*100:100)+'%';
+ const stg=$('#stage');
+ if(!cur){
+  const total=C.length,seen=Object.keys(S.cards).length;
+  stg.innerHTML=`<div class="ficha done"><div class="big">Fila do dia zerada</div><p>${seen<total?`Você já viu ${seen} de ${total} fichas. Volte amanhã para revisar e ganhar novas.`:'Todas as fichas já foram apresentadas. Volte amanhã para as revisões.'}</p></div>`;
+ }else{
+  const p=preview(cur),isNew=!S.cards[cur.id];
+  stg.innerHTML=`<div class="ficha"><span class="tema">${esc(cur.tema)}${isNew?' · nova':''}</span><p class="frente">${esc(cur.f)}</p>${shown?`<div class="verso">${esc(cur.v)}</div>`:''}</div>
+  <div class="ctrl">${shown?`<div class="notas">
+   <button class="n1" data-g="1">Errei<small>${ivlLabel(p[0])}</small></button><button class="n2" data-g="2">Difícil<small>${ivlLabel(p[1])}</small></button>
+   <button class="n3" data-g="3">Bom<small>${ivlLabel(p[2])}</small></button><button class="n4" data-g="4">Fácil<small>${ivlLabel(p[3])}</small></button></div>`
+   :`<button class="show" id="bShow">Mostrar resposta</button>`}<div class="kbd">${shown?'Teclas 1 a 4':'Barra de espaço'}</div></div>`;
+  const b=$('#bShow');if(b){b.onclick=()=>{shown=true;render()};b.focus()}
+  stg.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>grade(+x.dataset.g));
+ }
+ let h='';for(let d=t-27;d<=t;d++){const n=S.log[d]||0;h+=`<div class="dia ${n>=25?'l3':n>=10?'l2':n>0?'l1':''} ${d===t?'hoje':''}" title="${n} respostas">${fmtD(d)}</div>`}
+ $('#dias').innerHTML=h;
+ const temas=[...new Set(C.map(c=>c.tema))];
+ $('#temas').innerHTML=temas.map(tm=>{const cs=C.filter(c=>c.tema===tm),m=cs.filter(c=>S.cards[c.id]&&S.cards[c.id].ivl>=7).length,a=cs.filter(c=>S.cards[c.id]&&S.cards[c.id].ivl<7).length;
+  return `<div class="trow"><span>${esc(tm)}</span><div class="tb"><i class="m" style="width:${m/cs.length*100}%"></i><i class="a" style="width:${a/cs.length*100}%"></i></div><span>${m+a}/${cs.length}</span></div>`}).join('');
+ $('#nNew').value=String(S.newPerDay);
+}
+
+document.addEventListener('keydown',e=>{if(!cur||e.target.tagName==='SELECT')return;
+ if(!shown&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();shown=true;render()}
+ else if(shown&&/^[1-4]$/.test(e.key)){e.preventDefault();grade(+e.key)}});
+$('#nNew').onchange=e=>{S.newPerDay=+e.target.value;persist();build();next()};
+$('#bExtra').onclick=()=>{const t=today();S.extra[t]=(S.extra[t]||0)+10;persist();build();next()};
+$('#bReset').onclick=()=>{$('#confirm').innerHTML='<p>Apagar todo o progresso? <button class="alt" id="ry">Sim, zerar</button> <button class="alt" id="rn">Cancelar</button></p>';
+ $('#ry').onclick=()=>{S={cards:{},log:{},newPerDay:S.newPerDay,extra:{}};persist();$('#confirm').innerHTML='';build();next()};$('#rn').onclick=()=>{$('#confirm').innerHTML=''}};
+
+load();build();next();connect();
+}
+</script></body></html>
