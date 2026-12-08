@@ -23,7 +23,7 @@ h1{font-size:clamp(28px,4.6vw,42px);line-height:1.05;margin:0;font-weight:800}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-weight:500}
 .cnt{display:flex;gap:14px}.cnt span{white-space:nowrap}.cnt .n{color:var(--blue);font-weight:800}.cnt .r{color:var(--coral);font-weight:800}
 .bar{height:10px;background:var(--blue2);border-radius:99px;overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
-.ficha{background:var(--card);border-radius:18px;box-shadow:0 14px 34px rgba(20,30,90,.16);min-height:340px;padding:28px clamp(18px,4vw,40px) 24px;position:relative;
+.ficha{background:var(--card);border-radius:18px;box-shadow:0 14px 34px rgba(20,30,90,.16);min-height:0;padding:28px clamp(18px,4vw,40px) 26px;position:relative;
  background-image:linear-gradient(var(--card) 54px,transparent 54px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);border-left:6px solid var(--coral)}
 .tema{display:inline-block;background:var(--blue2);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:500}
 .frente{font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.3;margin:22px 0 0;text-wrap:balance}
@@ -56,13 +56,35 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px
 @media(max-width:520px){.notas{grid-template-columns:repeat(2,minmax(0,1fr))}.trow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em}}
 @media(prefers-reduced-motion:no-preference){.ficha{animation:in .22s ease}@keyframes in{from{transform:translateY(10px) rotate(-.6deg);opacity:0}}}
 .home{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:8px 16px;margin-bottom:12px;min-height:40px}.home:hover,.home:focus-visible{background:rgba(255,255,255,.3);outline:2px solid #fff}
+
+.filtros{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:16px}
+.filtros h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.fbtns{display:flex;flex-wrap:wrap;gap:6px}
+.fbtn{min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.fbtn b{background:var(--coral);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px;min-width:20px;text-align:center}
+.fbtn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.fbtn[aria-pressed=true] b{background:#fff;color:var(--blue)}
+.fbtn.zero{opacity:.6}
+.ftodos{margin-bottom:10px}
+.fgrupo{margin-top:8px}
+.gbtn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:700;font-size:16px}
+.gbtn .gr{display:flex;align-items:center;gap:8px}
+.gbtn b{background:var(--coral);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px;min-width:20px;text-align:center}
+.gbtn .seta{display:inline-block;transition:transform .2s;font-size:14px}
+.gbtn[aria-expanded=true]{background:var(--blue2);border-color:var(--blue)}
+.gbtn[aria-expanded=true] .seta{transform:rotate(180deg)}
+.gbtn.ativo{border-color:var(--blue)}
+.gpanel{padding:10px 4px 4px 4px}
+.gpanel[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.gbtn .seta{transition:none}}
 </style></head><body>
 <header><div class="band">
  <div><a class="home" href="index.html">← Menu principal</a><h1>Fichário de Macetes</h1><p class="sub">Revisão espaçada diária para o CREMERJ 2026 (prova em 13/12) · 107 fichas</p></div>
  <div class="chips"><span class="chip" id="cProva"></span><span class="chip" id="cStreak"></span></div>
 </div></header>
 <main class="band">
- <div class="meta"><div class="cnt"><span>Novas: <b class="n" id="kNew">0</b></span><span>Revisões: <b class="r" id="kRev">0</b></span></div><span id="kToday"></span></div>
+ <div class="filtros" id="filtros" aria-label="Filtrar fichas por tema"></div>
+<div class="meta"><div class="cnt"><span>Novas: <b class="n" id="kNew">0</b></span><span>Revisões: <b class="r" id="kRev">0</b></span></div><span id="kToday"></span></div>
  <div class="bar"><i id="bar" style="width:0"></i></div>
  <div id="stage"><div class="ficha"><p class="frente">Carregando seu fichário…</p></div></div>
  <div class="panel"><h2>Últimos 28 dias</h2><div class="dias" id="dias"></div>
@@ -193,7 +215,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)};
 const fmtD=n=>{const d=new Date(n*864e5);return d.getUTCDate()};
-let S={cards:{},log:{},newPerDay:15,extra:{}};
+let S={cards:{},log:{},newPerDay:15,extra:{},filtro:null};
 let queue=[],sessDone=0,sessTotal=0,cur=null,shown=false,dbRef=null,saving=false,pend=false;
 const LK='fichario1';
 
@@ -214,14 +236,61 @@ async function connect(){
  }catch(e){}
 }
 
+const GRUPOS=[
+['Legislação e ética',['Lei 3.268','Ética Médica','Regimento','Res. 330','Res. 2.417','Res. 295 + 359']],
+['Audiovisual',['Lei 9.610','Imagem','Técnica']],
+['Comunicação',['Comunicação','Teorias','Cultura de massa','Com. pública','Organizacional','Digital','Marca e imagem','Narrativa']]
+];
+function temasDe(f){
+if(!f)return null;
+if(f[0]==='@'){const g=GRUPOS.find(x=>x[0]===f.slice(1));return g?g[1]:null}
+return [f];
+}
+function pool(f){
+const t=today(),ts=temasDe(f),cs=ts?C.filter(c=>ts.includes(c.tema)):C;
+const due=cs.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=t);
+const learnedToday=cs.filter(c=>S.cards[c.id]&&S.cards[c.id].intro===t).length;
+const limit=+S.newPerDay+(S.extra[t]||0);
+const fresh=cs.filter(c=>!S.cards[c.id]).slice(0,Math.max(0,limit-learnedToday));
+return{due,fresh};
+}
+function filtroValido(f){
+if(!f)return true;
+if(f[0]==='@')return GRUPOS.some(g=>g[0]===f.slice(1));
+return C.some(c=>c.tema===f);
+}
+function nomeFiltro(f){return f&&f[0]==='@'?f.slice(1):f}
 function build(){
- const t=today();queue=[];
- const due=C.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=t);
- const learnedToday=C.filter(c=>S.cards[c.id]&&S.cards[c.id].intro===t).length;
- const limit=+S.newPerDay+(S.extra[t]||0);
- const fresh=C.filter(c=>!S.cards[c.id]).slice(0,Math.max(0,limit-learnedToday));
- queue=[...due.sort(()=>Math.random()-.5),...fresh];
- sessDone=0;sessTotal=queue.length;
+if(!filtroValido(S.filtro))S.filtro=null;
+const p=pool(S.filtro);
+queue=[...p.due.sort(()=>Math.random()-.5),...p.fresh];
+sessDone=0;sessTotal=queue.length;
+}
+let abertos=null;
+function grupoDoFiltro(f){
+if(!f)return null;
+if(f[0]==='@')return f.slice(1);
+const g=GRUPOS.find(x=>x[1].includes(f));return g?g[0]:null;
+}
+function renderFiltros(focoG){
+if(abertos===null){abertos=new Set();const g=grupoDoFiltro(S.filtro);if(g)abertos.add(g)}
+const existentes=new Set(C.map(c=>c.tema));
+const grupos=GRUPOS.map(g=>[g[0],g[1].filter(x=>existentes.has(x))]);
+const usados=GRUPOS.flatMap(g=>g[1]);
+const outros=[...existentes].filter(x=>!usados.includes(x));
+if(outros.length&&!GRUPOS.some(g=>g[0]==='Outros')){GRUPOS.push(['Outros',outros])}
+if(outros.length)grupos.push(['Outros',outros])
+const cnt=f=>{const p=pool(f);return p.due.length+p.fresh.length};
+const btn=(f,label)=>{const n=cnt(f),on=(S.filtro||null)===f;
+return `<button type="button" class="fbtn${n?'':' zero'}" data-tema="${f===null?'':esc(f)}" aria-pressed="${on}">${esc(label)}<b title="${n} para estudar hoje">${n}</b></button>`};
+const ativoG=grupoDoFiltro(S.filtro);
+$('#filtros').innerHTML=`<h2>Escolha o tema</h2><div class="fbtns ftodos">${btn(null,'Todos os temas')}</div>`+
+grupos.map((g,i)=>{const open=abertos.has(g[0]),n=cnt('@'+g[0]);
+return `<div class="fgrupo"><button type="button" class="gbtn${ativoG===g[0]?' ativo':''}" data-g="${esc(g[0])}" aria-expanded="${open}" aria-controls="gp${i}"><span class="gr">${esc(g[0])}<b title="${n} para estudar hoje">${n}</b></span><span class="seta" aria-hidden="true">▾</span></button>
+<div class="gpanel" id="gp${i}" ${open?'':'hidden'}><div class="fbtns">${btn('@'+g[0],'Todos de '+g[0])}${g[1].map(x=>btn(x,x)).join('')}</div></div></div>`}).join('');
+$('#filtros').querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{S.filtro=b.dataset.tema||null;persist();build();next()});
+$('#filtros').querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{const g=b.dataset.g;abertos.has(g)?abertos.delete(g):abertos.add(g);renderFiltros(g)});
+if(focoG){const x=[...$('#filtros').querySelectorAll('.gbtn')].find(y=>y.dataset.g===focoG);if(x)x.focus()}
 }
 function ivlLabel(d){return d<1?'hoje':d===1?'1 dia':d<30?d+' dias':Math.round(d/30)+' mês'}
 function preview(c){
@@ -249,10 +318,11 @@ function render(){
  $('#kNew').textContent=all.filter(c=>!S.cards[c.id]).length;$('#kRev').textContent=all.filter(c=>S.cards[c.id]).length;
  $('#kToday').textContent=`${S.log[t]||0} respostas hoje`;
  $('#bar').style.width=(sessTotal?sessDone/sessTotal*100:100)+'%';
- const stg=$('#stage');
+ renderFiltros();
+const stg=$('#stage');
  if(!cur){
   const total=C.length,seen=Object.keys(S.cards).length;
-  stg.innerHTML=`<div class="ficha done"><div class="big">Fila do dia zerada</div><p>${seen<total?`Você já viu ${seen} de ${total} fichas. Volte amanhã para revisar e ganhar novas.`:'Todas as fichas já foram apresentadas. Volte amanhã para as revisões.'}</p></div>`;
+  stg.innerHTML=`<div class="ficha done"><div class="big">${S.filtro?'Fila de '+esc(nomeFiltro(S.filtro))+' zerada':'Fila do dia zerada'}</div><p>${seen<total?`Você já viu ${seen} de ${total} fichas. Volte amanhã para revisar e ganhar novas.`:'Todas as fichas já foram apresentadas. Volte amanhã para as revisões.'}</p>${S.filtro?'<p>Escolha outro tema acima ou volte para "Todos os temas".</p>':''}</div>`;
  }else{
   const p=preview(cur),isNew=!S.cards[cur.id];
   stg.innerHTML=`<div class="ficha"><span class="tema">${esc(cur.tema)}${isNew?' · nova':''}</span><p class="frente">${esc(cur.f)}</p>${shown?`<div class="verso">${esc(cur.v)}</div>`:''}</div>
@@ -271,13 +341,13 @@ function render(){
  $('#nNew').value=String(S.newPerDay);
 }
 
-document.addEventListener('keydown',e=>{if(!cur||e.target.tagName==='SELECT')return;
+document.addEventListener('keydown',e=>{if(!cur||e.target.tagName==='SELECT'||(e.target.classList&&e.target.classList.contains('fbtn')))return;
  if(!shown&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();shown=true;render()}
  else if(shown&&/^[1-4]$/.test(e.key)){e.preventDefault();grade(+e.key)}});
 $('#nNew').onchange=e=>{S.newPerDay=+e.target.value;persist();build();next()};
 $('#bExtra').onclick=()=>{const t=today();S.extra[t]=(S.extra[t]||0)+10;persist();build();next()};
 $('#bReset').onclick=()=>{$('#confirm').innerHTML='<p>Apagar todo o progresso? <button class="alt" id="ry">Sim, zerar</button> <button class="alt" id="rn">Cancelar</button></p>';
- $('#ry').onclick=()=>{S={cards:{},log:{},newPerDay:S.newPerDay,extra:{}};persist();$('#confirm').innerHTML='';build();next()};$('#rn').onclick=()=>{$('#confirm').innerHTML=''}};
+ $('#ry').onclick=()=>{S={cards:{},log:{},newPerDay:S.newPerDay,extra:{},filtro:null};persist();$('#confirm').innerHTML='';build();next()};$('#rn').onclick=()=>{$('#confirm').innerHTML=''}};
 
 load();build();next();connect();
 }
